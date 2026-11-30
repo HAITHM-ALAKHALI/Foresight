@@ -10,6 +10,7 @@ import { ProductDetailModal } from './features/dashboard/components/ProductDetai
 import { ProductTable } from './features/dashboard/components/ProductTable'
 import { calculateDashboardMetrics } from './features/dashboard/domain/calculateDashboardMetrics'
 import { PricingSimulator } from './features/simulation/components/PricingSimulator'
+import { useLanguage } from './i18n/useLanguage.js'
 import { formatCurrency } from './utils/formatCurrency'
 
 const dashboardMetrics = calculateDashboardMetrics(products)
@@ -20,6 +21,7 @@ function getDefaultProposedPrice(product) {
 }
 
 function App() {
+  const { t } = useLanguage()
   const [activeSection, setActiveSection] = useState('dashboard')
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [simulatedProduct, setSimulatedProduct] = useState(defaultSimulatedProduct)
@@ -27,12 +29,12 @@ function App() {
     getDefaultProposedPrice(defaultSimulatedProduct),
   )
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [noticeKey, setNoticeKey] = useState('')
 
   function navigateTo(section) {
     setActiveSection(section)
     setIsSidebarOpen(false)
-    setNotice('')
+    setNoticeKey('')
     document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -57,57 +59,61 @@ function App() {
         activeSection={activeSection}
         isOpen={isSidebarOpen}
         onNavigate={navigateTo}
-        onSettings={() => setNotice('Store settings are not part of this preview yet.')}
+        onSettings={() => setNoticeKey('settingsNotice')}
         onToggle={() => setIsSidebarOpen((open) => !open)}
       />
 
       <main className="workspace" id="dashboard">
         <TopBar store={store} />
         <div className="dashboard-content">
-          {notice && (
+          {noticeKey && (
             <div className="notice" role="status">
-              <span>{notice}</span>
-              <button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>
+              <span>{t(noticeKey)}</span>
+              <button type="button" aria-label={t('common.dismiss')} onClick={() => setNoticeKey('')}>
                 <X size={16} />
               </button>
             </div>
           )}
           <div className="welcome-row">
             <div>
-              <h2>Good morning, {store.owner.name.split(' ')[0]}</h2>
-              <p>Here’s the latest from your store. <span className="demo-label">DEMO DATA</span></p>
+              <h2>
+                {t('dashboard.greeting', {
+                  name: t('store.ownerFirstName', {}, store.owner.name.split(' ')[0]),
+                })}
+              </h2>
+              <p>{t('dashboard.subtitle')} <span className="demo-label">{t('common.demoData')}</span></p>
             </div>
-            <div className="period-label"><span className="period-label__dot" /> MONTHLY OVERVIEW</div>
+            <div className="period-label"><span className="period-label__dot" /> {t('common.monthlyOverview')}</div>
           </div>
 
-          <section className="overview-grid" aria-label="Monthly store overview">
+          <section className="overview-grid" aria-label={t('dashboard.overviewAria')}>
             <MetricCard
               featured
-              label="Monthly revenue"
+              label={t('dashboard.revenueLabel')}
               value={formatCurrency(dashboardMetrics.revenue, {
                 currency: store.currency,
                 maximumFractionDigits: 0,
               })}
-              note="Based on current listed prices"
+              note={t('dashboard.revenueNote')}
             />
             <div className="overview-ledger">
               <MetricCard
-                label="Monthly sales"
+                label={t('dashboard.salesLabel')}
                 value={dashboardMetrics.monthlyUnits.toLocaleString('en-US')}
-                note="Units sold across all products"
+                note={t('dashboard.salesNote')}
               />
               <MetricCard
-                label="Estimated profit"
+                label={t('dashboard.profitLabel')}
                 value={formatCurrency(dashboardMetrics.estimatedProfit, {
                   currency: store.currency,
                   maximumFractionDigits: 0,
                 })}
-                note="Revenue less product costs"
+                note={t('dashboard.profitNote')}
               />
               <MetricCard
-                label="Total products"
+                label={t('dashboard.productsLabel')}
                 value={dashboardMetrics.productCount}
-                note="Across your product range"
+                note={t('dashboard.productsNote')}
               />
             </div>
           </section>
@@ -115,11 +121,11 @@ function App() {
           <section className="products-section" id="products" aria-labelledby="products-heading">
             <div className="section-heading">
               <div>
-                <div className="eyebrow">YOUR CATALOG</div>
-                <h2 id="products-heading">Products <span className="section-count">{products.length}</span></h2>
-                <p>A clear baseline for the products that keep your store moving.</p>
+                <div className="eyebrow">{t('catalog.eyebrow')}</div>
+                <h2 id="products-heading">{t('catalog.title')} <span className="section-count">{products.length}</span></h2>
+                <p>{t('catalog.description')}</p>
               </div>
-              <span className="catalog-status"><span className="status-dot" /> All products</span>
+              <span className="catalog-status"><span className="status-dot" /> {t('catalog.status')}</span>
             </div>
             <ProductTable
               products={products}
@@ -130,7 +136,7 @@ function App() {
                 handleSelectProductForSimulation(product, { scrollToSimulator: true })
               }
             />
-            <p className="table-disclaimer">Fictional demonstration data for the FORESIGHT preview.</p>
+            <p className="table-disclaimer">{t('catalog.disclaimer')}</p>
           </section>
 
           <PricingSimulator
@@ -148,8 +154,8 @@ function App() {
             onOpenSimulator={() => navigateTo('scenarios')}
           />
           <footer className="dashboard-footer">
-            <span>FORESIGHT <span className="footer-dot">·</span> RETAIL DECISION TOOLS</span>
-            <span>Numbers shown are for demonstration purposes only.</span>
+            <span>{t('footer.tools')}</span>
+            <span>{t('footer.disclaimer')}</span>
           </footer>
         </div>
       </main>

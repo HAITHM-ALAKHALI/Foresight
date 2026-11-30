@@ -1,4 +1,5 @@
 import { ArrowUpRight, SlidersHorizontal } from 'lucide-react'
+import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export function ProductTable({
@@ -8,48 +9,52 @@ export function ProductTable({
   onInspect,
   onSimulate,
 }) {
+  const { t, productText } = useLanguage()
+
   return (
     <div className="product-table-wrap">
       <table className="product-table">
         <thead>
           <tr>
-            <th scope="col">PRODUCT</th>
-            <th scope="col">CURRENT PRICE</th>
-            <th scope="col">UNIT COST</th>
-            <th scope="col">AVG. MONTHLY SALES</th>
-            <th scope="col"><span className="visually-hidden">Action</span></th>
+            <th scope="col">{t('catalog.columns.product')}</th>
+            <th scope="col">{t('catalog.columns.currentPrice')}</th>
+            <th scope="col">{t('catalog.columns.unitCost')}</th>
+            <th scope="col">{t('catalog.columns.avgMonthlySales')}</th>
+            <th scope="col"><span className="visually-hidden">{t('catalog.columns.action')}</span></th>
           </tr>
         </thead>
         <tbody>
           {products.map((product) => {
             const isSelected = product.id === selectedProductId
+            const productName = productText(product, 'name')
+
             return (
               <tr
                 key={product.id}
                 className={isSelected ? 'product-table__row--selected' : undefined}
               >
-                <td className="product-table__product" data-label="Product">
+                <td className="product-table__product" data-label={t('catalog.fields.product')}>
                   <span className={`product-avatar product-avatar--${product.tone}`}>
                     {product.monogram}
                   </span>
                   <span className="product-table__name">
-                    <strong>{product.name}</strong>
-                    <small>{product.category}</small>
+                    <strong>{productName}</strong>
+                    <small>{productText(product, 'category')}</small>
                   </span>
                 </td>
-                <td data-label="Current price">
+                <td data-label={t('catalog.fields.currentPrice')}>
                   <span className="table-number">
                     {formatCurrency(product.price, { currency: currencyCode })}
                   </span>
                 </td>
-                <td data-label="Unit cost">
+                <td data-label={t('catalog.fields.unitCost')}>
                   <span className="table-number table-number--muted">
                     {formatCurrency(product.unitCost, { currency: currencyCode })}
                   </span>
                 </td>
-                <td data-label="Avg. monthly sales">
+                <td data-label={t('catalog.fields.avgMonthlySales')}>
                   <span className="sales-number">{product.monthlySales}</span>
-                  <span className="sales-unit"> units</span>
+                  <span className="sales-unit"> {t('common.units')}</span>
                 </td>
                 <td className="product-table__action">
                   <div className="product-table__action-group">
@@ -58,20 +63,20 @@ export function ProductTable({
                         className="simulate-row-button"
                         type="button"
                         onClick={() => onSimulate(product)}
-                        aria-label={`Simulate price for ${product.name}`}
+                        aria-label={t('catalog.simulateAria', { product: productName })}
                       >
                         <SlidersHorizontal size={13} />
-                        <span>Simulate</span>
+                        <span>{t('catalog.simulate')}</span>
                       </button>
                     )}
                     <button
                       className="inspect-button"
                       type="button"
                       onClick={() => onInspect(product)}
-                      aria-label={`Inspect ${product.name}`}
+                      aria-label={t('catalog.inspectAria', { product: productName })}
                     >
-                      <span>Inspect</span>
-                      <ArrowUpRight size={15} />
+                      <span>{t('catalog.inspect')}</span>
+                      <ArrowUpRight className="directional-icon" size={15} />
                     </button>
                   </div>
                 </td>

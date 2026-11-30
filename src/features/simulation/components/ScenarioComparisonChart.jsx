@@ -1,3 +1,4 @@
+import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatCurrency } from '../../../utils/formatCurrency.js'
 import {
   formatPercentage,
@@ -11,6 +12,8 @@ export function ScenarioComparisonChart({
   currencyCode = 'USD',
   maximumFractionDigits = 2,
 }) {
+  const { t } = useLanguage()
+
   const financialCeiling = Math.max(
     current.revenue,
     proposed.revenue,
@@ -26,44 +29,57 @@ export function ScenarioComparisonChart({
   const financialRows = [
     {
       id: 'revenue',
-      label: 'Monthly revenue',
+      label: t('chart.rows.revenue'),
       currentValue: current.revenue,
       proposedValue: proposed.revenue,
       change: changes.revenue,
     },
     {
       id: 'totalCost',
-      label: 'Total cost',
+      label: t('chart.rows.totalCost'),
       currentValue: current.totalCost,
       proposedValue: proposed.totalCost,
       change: changes.totalCost,
     },
     {
       id: 'grossProfit',
-      label: 'Gross profit',
+      label: t('chart.rows.profit'),
       currentValue: current.grossProfit,
       proposedValue: proposed.grossProfit,
       change: changes.grossProfit,
     },
   ]
 
+  function changeLabel(change) {
+    if (change.direction === 'unchanged') {
+      return t('chart.unchanged')
+    }
+
+    return (
+      <>
+        {t(change.direction === 'increase' ? 'chart.increased' : 'chart.decreased')}{' '}
+        (<bdi dir="ltr">{formatPercentage(change.percentChange, { showSign: true })}</bdi>)
+      </>
+    )
+  }
+
   return (
     <div
       className="sim-chart"
       role="region"
-      aria-label="Current versus proposed scenario visual comparison"
+      aria-label={t('chart.aria')}
     >
       <div className="sim-chart__header">
         <div>
-          <span className="eyebrow">VISUAL COMPARISON</span>
-          <h3>Current baseline vs. proposed scenario</h3>
+          <span className="eyebrow">{t('chart.eyebrow')}</span>
+          <h3>{t('chart.title')}</h3>
         </div>
         <div className="sim-chart__legend" aria-hidden="true">
           <span>
-            <i className="sim-chart__swatch sim-chart__swatch--current" /> Current
+            <i className="sim-chart__swatch sim-chart__swatch--current" /> {t('chart.current')}
           </span>
           <span>
-            <i className="sim-chart__swatch sim-chart__swatch--proposed" /> Proposed
+            <i className="sim-chart__swatch sim-chart__swatch--proposed" /> {t('chart.proposed')}
           </span>
         </div>
       </div>
@@ -84,14 +100,12 @@ export function ScenarioComparisonChart({
               <div className="sim-chart__group-head">
                 <strong>{row.label}</strong>
                 <span className={`sim-pill sim-pill--${row.change.direction}`}>
-                  {row.change.direction === 'unchanged'
-                    ? 'Unchanged (0.0%)'
-                    : `${row.change.direction === 'increase' ? 'Increased' : 'Decreased'} (${formatPercentage(row.change.percentChange, { showSign: true })})`}
+                  {changeLabel(row.change)}
                 </span>
               </div>
 
               <div className="sim-chart__bar-row">
-                <span className="sim-chart__bar-tag">Current</span>
+                <span className="sim-chart__bar-tag">{t('chart.current')}</span>
                 <div className="sim-chart__track">
                   <div
                     className="sim-chart__fill sim-chart__fill--current"
@@ -107,7 +121,7 @@ export function ScenarioComparisonChart({
               </div>
 
               <div className="sim-chart__bar-row">
-                <span className="sim-chart__bar-tag">Proposed</span>
+                <span className="sim-chart__bar-tag">{t('chart.proposed')}</span>
                 <div className="sim-chart__track">
                   <div
                     className={`sim-chart__fill sim-chart__fill--proposed sim-chart__fill--${row.change.direction}`}
@@ -127,16 +141,14 @@ export function ScenarioComparisonChart({
 
         <div className="sim-chart__group">
           <div className="sim-chart__group-head">
-            <strong>Estimated monthly demand (units)</strong>
+            <strong>{t('chart.rows.demand')}</strong>
             <span className={`sim-pill sim-pill--${changes.quantity.direction}`}>
-              {changes.quantity.direction === 'unchanged'
-                ? 'Unchanged (0.0%)'
-                : `${changes.quantity.direction === 'increase' ? 'Increased' : 'Decreased'} (${formatPercentage(changes.quantity.percentChange, { showSign: true })})`}
+              {changeLabel(changes.quantity)}
             </span>
           </div>
 
           <div className="sim-chart__bar-row">
-            <span className="sim-chart__bar-tag">Current</span>
+            <span className="sim-chart__bar-tag">{t('chart.current')}</span>
             <div className="sim-chart__track">
               <div
                 className="sim-chart__fill sim-chart__fill--current"
@@ -146,12 +158,12 @@ export function ScenarioComparisonChart({
               />
             </div>
             <span className="sim-chart__bar-val">
-              {formatQuantity(current.quantity)} units
+              {formatQuantity(current.quantity)} {t('common.units')}
             </span>
           </div>
 
           <div className="sim-chart__bar-row">
-            <span className="sim-chart__bar-tag">Proposed</span>
+            <span className="sim-chart__bar-tag">{t('chart.proposed')}</span>
             <div className="sim-chart__track">
               <div
                 className={`sim-chart__fill sim-chart__fill--proposed sim-chart__fill--${changes.quantity.direction}`}
@@ -161,7 +173,7 @@ export function ScenarioComparisonChart({
               />
             </div>
             <span className="sim-chart__bar-val">
-              {formatQuantity(proposed.quantity)} units
+              {formatQuantity(proposed.quantity)} {t('common.units')}
             </span>
           </div>
         </div>

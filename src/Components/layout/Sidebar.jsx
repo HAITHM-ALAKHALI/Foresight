@@ -9,11 +9,12 @@ import {
   X,
 } from 'lucide-react'
 import { Brand } from '../Brand'
+import { useLanguage } from '../../i18n/useLanguage.js'
 
 const navigation = [
-  { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-  { id: 'products', label: 'Products', icon: Box },
-  { id: 'scenarios', label: 'Scenarios', icon: Sparkles },
+  { id: 'dashboard', icon: BarChart3 },
+  { id: 'products', icon: Box },
+  { id: 'scenarios', icon: Sparkles },
 ]
 
 export function Sidebar({
@@ -23,6 +24,8 @@ export function Sidebar({
   onSettings,
   onToggle,
 }) {
+  const { t } = useLanguage()
+
   return (
     <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
       <div className="sidebar__top">
@@ -31,16 +34,16 @@ export function Sidebar({
           className="sidebar__menu-toggle"
           type="button"
           onClick={onToggle}
-          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
+          aria-label={isOpen ? t('nav.closeMenu') : t('nav.openMenu')}
           aria-expanded={isOpen}
         >
           {isOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
 
-      <div className="sidebar__label">WORKSPACE</div>
-      <nav className="sidebar__navigation" aria-label="Main navigation">
-        {navigation.map(({ id, label, icon: Icon }) => (
+      <div className="sidebar__label">{t('nav.workspace')}</div>
+      <nav className="sidebar__navigation" aria-label={t('nav.mainNavigation')}>
+        {navigation.map(({ id, icon: Icon }) => (
           <button
             className={`nav-item${activeSection === id ? ' nav-item--active' : ''}`}
             key={id}
@@ -49,8 +52,10 @@ export function Sidebar({
             aria-current={activeSection === id ? 'page' : undefined}
           >
             <Icon size={18} strokeWidth={1.8} />
-            <span>{label}</span>
-            {id !== 'dashboard' && <ChevronRight className="nav-item__arrow" size={15} />}
+            <span>{t(`nav.${id}`)}</span>
+            {id !== 'dashboard' && (
+              <ChevronRight className="nav-item__arrow directional-icon" size={15} />
+            )}
           </button>
         ))}
       </nav>
@@ -61,15 +66,15 @@ export function Sidebar({
             <CircleHelp size={17} />
           </div>
           <div>
-            <p>Here to help</p>
-            <span>Your shop, in focus.</span>
+            <p>{t('nav.helpTitle')}</p>
+            <span>{t('nav.helpSubtitle')}</span>
           </div>
         </div>
         <button className="nav-item sidebar__settings" type="button" onClick={onSettings}>
           <Settings2 size={18} strokeWidth={1.8} />
-          <span>Settings</span>
+          <span>{t('nav.settings')}</span>
         </button>
-        <div className="sidebar__version">FORESIGHT PREVIEW <span>·</span> 01</div>
+        <div className="sidebar__version">{t('nav.version')}</div>
       </div>
     </aside>
   )

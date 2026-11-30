@@ -147,6 +147,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     return {
       isValid: false,
       error: 'Select a valid product to run the simulation.',
+      errorCode: 'invalid_product',
       simulation: null,
     }
   }
@@ -160,6 +161,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     return {
       isValid: false,
       error: 'Enter a proposed selling price greater than zero.',
+      errorCode: 'empty',
       simulation: null,
     }
   }
@@ -171,6 +173,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     return {
       isValid: false,
       error: 'Proposed price must be a valid number.',
+      errorCode: 'not_a_number',
       simulation: null,
     }
   }
@@ -179,6 +182,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     return {
       isValid: false,
       error: 'Proposed selling price must be greater than zero.',
+      errorCode: 'non_positive',
       simulation: null,
     }
   }
@@ -195,6 +199,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     return {
       isValid: true,
       error: null,
+      errorCode: null,
       simulation,
     }
   } catch (error) {
@@ -204,6 +209,7 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
         error instanceof Error
           ? error.message
           : 'Unable to calculate scenario for this price.',
+      errorCode: 'calculation',
       simulation: null,
     }
   }

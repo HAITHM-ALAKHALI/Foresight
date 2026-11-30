@@ -1,4 +1,5 @@
 import { ArrowUpRight, SlidersHorizontal, X } from 'lucide-react'
+import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export function ProductDetailModal({
@@ -7,7 +8,11 @@ export function ProductDetailModal({
   onClose,
   onSimulate,
 }) {
+  const { t, productText } = useLanguage()
+
   if (!product) return null
+
+  const productName = productText(product, 'name')
 
   return (
     <div
@@ -23,34 +28,38 @@ export function ProductDetailModal({
         aria-modal="true"
         aria-labelledby="product-modal-title"
       >
-        <button className="product-modal__close" type="button" onClick={onClose} aria-label="Close">
+        <button className="product-modal__close" type="button" onClick={onClose} aria-label={t('modal.close')}>
           <X size={19} />
         </button>
         <span className={`product-avatar product-avatar--large product-avatar--${product.tone}`}>
           {product.monogram}
         </span>
-        <div className="product-modal__eyebrow">{product.category} <span>·</span> {product.sku}</div>
-        <h2 id="product-modal-title">{product.name}</h2>
+        <div className="product-modal__eyebrow">{productText(product, 'category')} <span>·</span> {product.sku}</div>
+        <h2 id="product-modal-title">{productName}</h2>
         <p className="product-modal__intro">
-          A snapshot of this product’s current performance in your demonstration store.
+          {t('modal.intro')}
         </p>
         <div className="product-modal__stats">
           <div>
-            <span>Current price</span>
+            <span>{t('modal.currentPrice')}</span>
             <strong>{formatCurrency(product.price, { currency: currencyCode })}</strong>
           </div>
           <div>
-            <span>Unit cost</span>
+            <span>{t('modal.unitCost')}</span>
             <strong>{formatCurrency(product.unitCost, { currency: currencyCode })}</strong>
           </div>
           <div>
-            <span>Avg. monthly sales</span>
-            <strong>{product.monthlySales} <small>units</small></strong>
+            <span>{t('modal.avgMonthlySales')}</span>
+            <strong>{product.monthlySales} <small>{t('common.units')}</small></strong>
           </div>
         </div>
         <div className="product-modal__footer">
-          <span><span className="status-dot" /> Product details</span>
-          <span>Assumed elasticity: E = {product.priceElasticity ?? -1.2}</span>
+          <span><span className="status-dot" /> {t('modal.productDetails')}</span>
+          <span>
+            <bdi dir="ltr">
+              {t('modal.assumedElasticity', { elasticity: product.priceElasticity ?? -1.2 })}
+            </bdi>
+          </span>
         </div>
         <div className="product-modal__actions">
           {onSimulate && (
@@ -60,7 +69,7 @@ export function ProductDetailModal({
               onClick={() => onSimulate(product)}
             >
               <SlidersHorizontal size={15} />
-              <span>Simulate price change</span>
+              <span>{t('modal.simulate')}</span>
             </button>
           )}
           <button
@@ -68,7 +77,7 @@ export function ProductDetailModal({
             type="button"
             onClick={onClose}
           >
-            Done <ArrowUpRight size={16} />
+            {t('modal.done')} <ArrowUpRight className="directional-icon" size={16} />
           </button>
         </div>
       </section>

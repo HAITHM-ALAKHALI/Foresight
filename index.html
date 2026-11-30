@@ -5,11 +5,29 @@
     <link rel="icon" type="image/svg+xml" href="/foresight-mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#10151e" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
     <meta
       name="description"
       content="FORESIGHT helps independent retailers get a clearer view of their products and business decisions."
     />
     <title>FORESIGHT — Retail Dashboard</title>
+    <script>
+      // Apply the saved language before first paint to avoid a direction flash.
+      try {
+        var savedLanguage = window.localStorage.getItem('foresight.language')
+        if (savedLanguage === 'ar' || savedLanguage === 'en') {
+          document.documentElement.lang = savedLanguage
+          document.documentElement.dir = savedLanguage === 'ar' ? 'rtl' : 'ltr'
+        }
+      } catch (error) {
+        // Storage can be unavailable; English remains the default.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

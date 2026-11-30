@@ -2456,6 +2456,121 @@ button:active:not(:disabled) {
   }
 }
 
+/* Localization: language switcher, Arabic typography, and RTL adjustments */
+:root {
+  --font-arabic: 'Tajawal', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+html[lang='ar'] {
+  --font-display: var(--font-arabic);
+  --font-body: var(--font-arabic);
+}
+
+html[lang='ar'] .eyebrow,
+html[lang='ar'] .topbar h1,
+html[lang='ar'] .welcome-row h2,
+html[lang='ar'] .section-heading h2,
+html[lang='ar'] .simulator-controls h3,
+html[lang='ar'] .sim-chart h3,
+html[lang='ar'] .sim-assumptions h3,
+html[lang='ar'] .getting-started h2,
+html[lang='ar'] .metric-card__value,
+html[lang='ar'] .catalog-status,
+html[lang='ar'] .period-label,
+html[lang='ar'] .step strong,
+html[lang='ar'] .sidebar__label,
+html[lang='ar'] .sidebar__version,
+html[lang='ar'] .dashboard-footer,
+html[lang='ar'] .table-disclaimer {
+  letter-spacing: normal;
+}
+
+html[lang='ar'] .sim-assumptions__formula code,
+html[lang='ar'] code {
+  font-family: var(--font-data);
+}
+
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--surface));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 55%, var(--surface));
+}
+
+.language-switcher__button {
+  padding: 5px 9px;
+  color: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.language-switcher__button:hover {
+  color: var(--ink);
+}
+
+.language-switcher__button[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--ink);
+}
+
+[dir='rtl'] .directional-icon {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .product-table__row--selected td:first-child {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+[dir='rtl'] .sim-chart__bar-val {
+  text-align: start;
+}
+
+[dir='rtl'] .sim-assumptions__formula code {
+  text-align: right;
+}
+
+html[lang='ar'] .sim-chart__bar-row {
+  grid-template-columns: 72px minmax(0, 1fr) 106px;
+}
+
+html[lang='ar'] .sim-chart__bar-tag {
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .store-switcher__copy {
+    display: none;
+  }
+
+  .language-switcher__button {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    gap: 12px;
+  }
+
+  .store-switcher {
+    display: none;
+  }
+
+  .language-switcher__button {
+    padding: 4px 6px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

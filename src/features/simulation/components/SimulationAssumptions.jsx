@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react'
+import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatCurrency } from '../../../utils/formatCurrency.js'
 import { formatQuantity } from '../../../utils/formatSimulationMetrics.js'
 
@@ -10,6 +11,8 @@ export function SimulationAssumptions({
   currencyCode = 'USD',
   maximumFractionDigits = 2,
 }) {
+  const { t } = useLanguage()
+
   return (
     <aside
       className="sim-assumptions"
@@ -20,25 +23,27 @@ export function SimulationAssumptions({
           <Info size={18} />
         </span>
         <div>
-          <span className="eyebrow">MODEL ASSUMPTIONS & LIMITATIONS</span>
+          <span className="eyebrow">{t('assumptions.eyebrow')}</span>
           <h3 id="sim-assumptions-heading">
-            How this constant-elasticity estimate is calculated
+            {t('assumptions.title')}
           </h3>
         </div>
       </div>
 
       <div className="sim-assumptions__formula-box">
         <div className="sim-assumptions__formula">
-          <span className="sim-assumptions__formula-label">Demand equation</span>
-          <code>Q1 = Q0 × (P1 / P0)^E</code>
+          <span className="sim-assumptions__formula-label">{t('assumptions.equationLabel')}</span>
+          <code dir="ltr">Q1 = Q0 × (P1 / P0)^E</code>
         </div>
         {proposed && assumptions && (
           <div className="sim-assumptions__formula">
             <span className="sim-assumptions__formula-label">
-              Applied to {productName}
+              {t('assumptions.appliedTo', { product: productName })}
             </span>
-            <code>
-              {formatQuantity(proposed.quantity)} units ≈{' '}
+            <code dir="ltr">
+              {formatQuantity(proposed.quantity)}{' '}
+              <bdi>{t('common.units')}</bdi>{' '}
+              ≈{' '}
               {formatQuantity(current.quantity)} × (
               {formatCurrency(proposed.price, {
                 currency: currencyCode,
@@ -57,29 +62,29 @@ export function SimulationAssumptions({
 
       <ul className="sim-assumptions__list">
         <li>
-          <strong>Illustrative price elasticity (E = {assumptions?.priceElasticity ?? -1.2}):</strong>{' '}
-          The elasticity coefficient is an illustrative planning assumption, not a verified
-          empirical measurement of your local market.
+          <strong>
+            {t('assumptions.items.elasticity.strong', {
+              elasticity: assumptions?.priceElasticity ?? -1.2,
+            })}
+          </strong>{' '}
+          {t('assumptions.items.elasticity.text')}
         </li>
         <li>
-          <strong>Estimated demand is not guaranteed:</strong>{' '}
-          Projected unit sales (<code>Q1</code>) represent a mathematical scenario estimate
-          and should never be treated as guaranteed future demand.
+          <strong>{t('assumptions.items.demand.strong')}</strong>{' '}
+          {t('assumptions.items.demand.text')}
         </li>
         <li>
-          <strong>Constant unit cost & full precision:</strong>{' '}
-          Unit cost ({formatCurrency(current.unitCost, {
-            currency: currencyCode,
-            maximumFractionDigits,
+          <strong>{t('assumptions.items.cost.strong')}</strong>{' '}
+          {t('assumptions.items.cost.text', {
+            cost: formatCurrency(current.unitCost, {
+              currency: currencyCode,
+              maximumFractionDigits,
+            }),
           })}
-          ) is held constant across both scenarios in this initial MVP. Full decimal
-          precision is preserved during intermediate calculations and rounded only for
-          display.
         </li>
         <li>
-          <strong>Unmodeled market factors:</strong>{' '}
-          Competitor price responses, seasonality, promotions, customer income changes,
-          inventory constraints, and store operating overhead are not modeled here.
+          <strong>{t('assumptions.items.market.strong')}</strong>{' '}
+          {t('assumptions.items.market.text')}
         </li>
       </ul>
     </aside>
