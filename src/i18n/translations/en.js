@@ -19,11 +19,14 @@ export const en = {
     demoData: 'DEMO DATA',
     monthlyOverview: 'MONTHLY OVERVIEW',
     dismiss: 'Dismiss message',
+    comingSoon: 'COMING SOON',
   },
   nav: {
     workspace: 'WORKSPACE',
     dashboard: 'Dashboard',
+    businesses: 'Businesses',
     products: 'Products',
+    sales: 'Sales',
     scenarios: 'Scenarios',
     settings: 'Settings',
     helpTitle: 'Here to help',
@@ -36,6 +39,7 @@ export const en = {
   topbar: {
     eyebrow: 'STORE OVERVIEW',
     title: 'Dashboard',
+    overviewTitle: 'Overview',
     profileLabel: 'Profile: {name}',
   },
   dashboard: {
@@ -239,6 +243,73 @@ export const en = {
     disclaimer: 'Numbers shown are for demonstration purposes only.',
   },
   settingsNotice: 'Store settings are not part of this preview yet.',
+  workspace: {
+    eyebrow: 'BUSINESS WORKSPACE',
+    switcherLabel: 'Switch business',
+    summaryAria: 'Business summary',
+    currencyLabel: 'Base currency',
+    locationLabel: 'Location',
+    ownerLabel: 'Owner',
+    statusLabel: 'Status',
+    statusActive: 'Active',
+  },
+  pages: {
+    overview: {
+      description: 'A lightweight overview of this business workspace.',
+      shortcutsTitle: 'Workspace areas',
+      shortcutsNote: 'These areas are being prepared for later phases.',
+    },
+    businesses: {
+      eyebrow: 'WORKSPACES',
+      title: 'Businesses',
+      description: 'The business workspaces available in this preview.',
+      current: 'Current workspace',
+      open: 'Open workspace',
+      footer:
+        'Creating and managing additional businesses is planned for a later phase.',
+      emptyTitle: 'No businesses available',
+      emptyBody: 'A business will appear here once one is created.',
+    },
+    products: {
+      title: 'Products',
+      description: 'Your catalog will live here.',
+      emptyTitle: 'Product management is coming next',
+      emptyBody:
+        'This workspace is ready for the catalog tools planned in a later phase. The existing dashboard catalog is unchanged.',
+    },
+    sales: {
+      title: 'Sales',
+      description: 'Recorded sales and performance will live here.',
+      emptyTitle: 'Sales tracking is coming later',
+      emptyBody:
+        'Sales records and import tools are planned for a later phase. No sales data is entered in this preview.',
+    },
+    scenarios: {
+      title: 'Scenarios',
+      description: 'Saved pricing scenarios will live here.',
+      emptyTitle: 'Saved scenarios are coming later',
+      emptyBody:
+        'The pricing simulator on the dashboard still works exactly as before. Scenario saving and history are planned for a later phase.',
+    },
+    settings: {
+      title: 'Settings',
+      description: 'Business settings will live here.',
+      emptyTitle: 'Business settings are coming later',
+      emptyBody:
+        'Editing business details, currencies, and preferences is planned for a later phase.',
+    },
+  },
+  notFound: {
+    eyebrow: 'NOT FOUND',
+    title: 'Page not found',
+    body: 'The page you are looking for does not exist or has moved.',
+    backHome: 'Back to dashboard',
+    backBusinesses: 'View businesses',
+    businessEyebrow: 'BUSINESS NOT FOUND',
+    businessTitle: 'Business not found',
+    businessBody:
+      'No business matches this workspace address. Check the link or choose an available business.',
+  },
   store: {
     name: 'Northstar Supply',
     ownerFirstName: 'Alex',

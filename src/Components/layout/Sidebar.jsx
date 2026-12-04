@@ -1,35 +1,66 @@
 import {
   BarChart3,
   Box,
+  Building2,
   ChevronRight,
   CircleHelp,
   Menu,
+  ReceiptText,
   Settings2,
   Sparkles,
   X,
 } from 'lucide-react'
-import { Brand } from '../Brand'
+import { Link, useLocation } from 'react-router-dom'
+import { useWorkspace } from '../../features/workspace/useWorkspace.js'
+import {
+  BUSINESSES_PATH,
+  businessPath,
+  getActiveSection,
+} from '../../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../../i18n/useLanguage.js'
+import { Brand } from '../Brand'
 
 const navigation = [
   { id: 'dashboard', icon: BarChart3 },
+  { id: 'businesses', icon: Building2 },
   { id: 'products', icon: Box },
+  { id: 'sales', icon: ReceiptText },
   { id: 'scenarios', icon: Sparkles },
 ]
 
-export function Sidebar({
-  activeSection,
-  isOpen,
-  onNavigate,
-  onSettings,
-  onToggle,
-}) {
+export function Sidebar({ isOpen, onNavigate, onToggle }) {
   const { t } = useLanguage()
+  const { pathname } = useLocation()
+  const { activeBusiness, defaultBusiness, isNotFound } = useWorkspace()
+  const activeSection = isNotFound ? 'notFound' : getActiveSection(pathname)
+  const currentBusinessId = activeBusiness?.id ?? defaultBusiness.id
+  const dashboardTarget =
+    activeSection === 'overview' ? businessPath(currentBusinessId) : '/'
+
+  function getTarget(sectionId) {
+    if (sectionId === 'dashboard') {
+      return dashboardTarget
+    }
+
+    if (sectionId === 'businesses') {
+      return BUSINESSES_PATH
+    }
+
+    return businessPath(currentBusinessId, sectionId)
+  }
+
+  function isActive(sectionId) {
+    if (sectionId === 'dashboard') {
+      return activeSection === 'dashboard' || activeSection === 'overview'
+    }
+
+    return activeSection === sectionId
+  }
 
   return (
     <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
       <div className="sidebar__top">
-        <Brand />
+        <Brand to={dashboardTarget} />
         <button
           className="sidebar__menu-toggle"
           type="button"
@@ -44,19 +75,23 @@ export function Sidebar({
       <div className="sidebar__label">{t('nav.workspace')}</div>
       <nav className="sidebar__navigation" aria-label={t('nav.mainNavigation')}>
         {navigation.map(({ id, icon: Icon }) => (
-          <button
-            className={`nav-item${activeSection === id ? ' nav-item--active' : ''}`}
+          <Link
+            className={`nav-item${isActive(id) ? ' nav-item--active' : ''}`}
             key={id}
-            type="button"
-            onClick={() => onNavigate(id)}
-            aria-current={activeSection === id ? 'page' : undefined}
+            to={getTarget(id)}
+            onClick={onNavigate}
+            aria-current={isActive(id) ? 'page' : undefined}
+            data-nav={id}
           >
             <Icon size={18} strokeWidth={1.8} />
             <span>{t(`nav.${id}`)}</span>
             {id !== 'dashboard' && (
-              <ChevronRight className="nav-item__arrow directional-icon" size={15} />
+              <ChevronRight
+                className="nav-item__arrow directional-icon"
+                size={15}
+              />
             )}
-          </button>
+          </Link>
         ))}
       </nav>
 
@@ -70,10 +105,18 @@ export function Sidebar({
             <span>{t('nav.helpSubtitle')}</span>
           </div>
         </div>
-        <button className="nav-item sidebar__settings" type="button" onClick={onSettings}>
+        <Link
+          className={`nav-item sidebar__settings${
+            activeSection === 'settings' ? ' nav-item--active' : ''
+          }`}
+          to={businessPath(currentBusinessId, 'settings')}
+          onClick={onNavigate}
+          aria-current={activeSection === 'settings' ? 'page' : undefined}
+          data-nav="settings"
+        >
           <Settings2 size={18} strokeWidth={1.8} />
           <span>{t('nav.settings')}</span>
-        </button>
+        </Link>
         <div className="sidebar__version">{t('nav.version')}</div>
       </div>
     </aside>

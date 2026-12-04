@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict'
+import test, { after, before } from 'node:test'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createMemoryRouter, StaticRouter } from 'react-router-dom'
+import { createServer } from 'vite'
+
+let vite
+let App
+let LanguageProvider
+let WorkspaceProvider
+
+before(async () => {
+  vite = await createServer({
+    server: { middlewareMode: true },
+    appType: 'custom',
+    logLevel: 'silent',
+  })
+
+  App = (await vite.ssrLoadModule('/src/App.jsx')).default
+  LanguageProvider = (
+    await vite.ssrLoadModule('/src/i18n/LanguageProvider.jsx')
+  ).LanguageProvider
+  WorkspaceProvider = (
+    await vite.ssrLoadModule('/src/features/workspace/WorkspaceProvider.jsx')
+  ).WorkspaceProvider
+})
+
+after(async () => {
+  await vite?.close()
+})
+
+function renderRoute(pathname, language = 'en') {
+  return renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: pathname },
+      React.createElement(
+        LanguageProvider,
+        { initialLanguage: language },
+        React.createElement(
+          WorkspaceProvider,
+          null,
+          React.createElement(App),
+        ),
+      ),
+    ),
+  )
+}
+
+function getAnchorTag(markup, navId) {
+  const attribute = `data-nav="${navId}"`
+  const attributeIndex = markup.indexOf(attribute)
+
+  assert.notEqual(attributeIndex, -1, `expected a ${navId} navigation link`)
+
+  const tagStart = markup.lastIndexOf('<a', attributeIndex)
+  const tagEnd = markup.indexOf('>', attributeIndex)
+
+  return markup.slice(tagStart, tagEnd + 1)
+}
+
+test('renders the existing dashboard at the root route', () => {
+  const markup = renderRoute('/')
+
+  assert.match(markup, /data-page="dashboard"/)
+  assert.match(markup, /Northstar Supply/)
+  assert.match(markup, /24,908/)
+  assert.match(markup, /Pricing Scenario Simulator/)
+  assert.match(markup, /id="scenarios"/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
+})
+
+test('uses real workspace routes in the sidebar', () => {
+  const markup = renderRoute('/')
+
+  assert.match(markup, /href="\/businesses"/)
+  assert.match(
+    markup,
+    /href="\/business\/northstar-supply\/products"/,
+  )
+  assert.match(markup, /href="\/business\/northstar-supply\/sales"/)
+  assert.match(
+    markup,
+    /href="\/business\/northstar-supply\/scenarios"/,
+  )
+  assert.match(
+    markup,
+    /href="\/business\/northstar-supply\/settings"/,
+  )
+  assert.doesNotMatch(markup, /href="#dashboard"/)
+})
+
+test('renders the business list with the existing business only', () => {
+  const markup = renderRoute('/businesses')
+
+  assert.match(markup, /data-page="businesses"/)
+  assert.match(markup, /Current workspace/)
+  assert.match(markup, /href="\/business\/northstar-supply"/)
+  assert.equal((markup.match(/class="business-card"/g) ?? []).length, 1)
+})
+
+test('renders the business overview on direct navigation', () => {
+  const markup = renderRoute('/business/northstar-supply')
+
+  assert.match(markup, /data-page="business-overview"/)
+  assert.match(markup, /Northstar Supply/)
+  assert.match(markup, /USD/)
+  assert.match(markup, /Portland, Oregon/)
+  assert.doesNotMatch(markup, /data-page="dashboard"/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
+  assert.match(
+    getAnchorTag(markup, 'dashboard'),
+    /href="\/business\/northstar-supply"/,
+  )
+})
+
+test('renders every workspace placeholder route on direct navigation', () => {
+  const routes = [
+    ['products', /Product management is coming next/],
+    ['sales', /Sales tracking is coming later/],
+    ['scenarios', /Saved scenarios are coming later/],
+    ['settings', /Business settings are coming later/],
+  ]
+
+  for (const [section, text] of routes) {
+    const markup = renderRoute(`/business/northstar-supply/${section}`)
+
+    assert.match(markup, new RegExp(`data-page="${section}"`))
+    assert.match(markup, text)
+    assert.match(markup, /COMING SOON/)
+  }
+})
+
+test('marks the active navigation item from the current URL', () => {
+  const productsMarkup = renderRoute('/business/northstar-supply/products')
+  const settingsMarkup = renderRoute('/business/northstar-supply/settings')
+
+  assert.match(getAnchorTag(productsMarkup, 'products'), /aria-current="page"/)
+  assert.doesNotMatch(
+    getAnchorTag(productsMarkup, 'dashboard'),
+    /aria-current="page"/,
+  )
+  assert.match(getAnchorTag(settingsMarkup, 'settings'), /aria-current="page"/)
+})
+
+test('renders a business not-found state for invalid business IDs', () => {
+  const markup = renderRoute('/business/not-a-real-business/products')
+
+  assert.match(markup, /data-page="business-not-found"/)
+  assert.match(markup, /Business not found/)
+  assert.match(markup, /not-a-real-business/)
+  assert.doesNotMatch(markup, /data-page="dashboard"/)
+  assert.doesNotMatch(markup, /data-page="products"/)
+})
+
+test('renders a not-found page for unknown routes', () => {
+  const markup = renderRoute('/this/route/does/not/exist')
+
+  assert.match(markup, /data-page="not-found"/)
+  assert.match(markup, /Page not found/)
+  assert.match(markup, /Back to dashboard/)
+})
+
+test('renders the business switcher with currently available businesses', () => {
+  const markup = renderRoute('/')
+  const switcherStart = markup.indexOf('data-business-switcher')
+  const switcherEnd = markup.indexOf('</select>', switcherStart)
+  const switcher = markup.slice(switcherStart, switcherEnd)
+
+  assert.notEqual(switcherStart, -1)
+  assert.match(switcher, /<select/)
+  assert.match(switcher, /aria-label="Switch business"/)
+  assert.match(switcher, /<option value="northstar-supply"/)
+  assert.equal((switcher.match(/<option/g) ?? []).length, 1)
+})
+
+test('renders Arabic route content and navigation labels', () => {
+  const markup = renderRoute('/business/northstar-supply/products', 'ar')
+
+  assert.match(markup, /data-page="products"/)
+  assert.match(markup, /المنتجات/)
+  assert.match(markup, /قادم قريبًا/)
+  assert.match(markup, /aria-label="تبديل النشاط التجاري"/)
+  assert.doesNotMatch(markup, /Product management is coming next/)
+})
+
+test('renders English route content and navigation labels', () => {
+  const markup = renderRoute('/business/northstar-supply/products', 'en')
+
+  assert.match(markup, /data-page="products"/)
+  assert.match(markup, />Products</)
+  assert.match(markup, /Product management is coming next/)
+  assert.doesNotMatch(markup, /قادم قريبًا/)
+})
+
+test('supports back and forward navigation across workspace routes', async () => {
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: React.createElement('div') },
+      {
+        path: '/business/:businessId/*',
+        element: React.createElement('div'),
+      },
+    ],
+    {
+      initialEntries: ['/', '/business/northstar-supply/products'],
+      initialIndex: 1,
+    },
+  )
+
+  assert.equal(
+    router.state.location.pathname,
+    '/business/northstar-supply/products',
+  )
+
+  await router.navigate(-1)
+  assert.equal(router.state.location.pathname, '/')
+
+  await router.navigate(1)
+  assert.equal(
+    router.state.location.pathname,
+    '/business/northstar-supply/products',
+  )
+})

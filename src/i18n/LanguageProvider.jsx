@@ -8,8 +8,12 @@ import {
   translate,
 } from './index.js'
 
-export function LanguageProvider({ children }) {
-  const [language, setLanguageState] = useState(readStoredLanguage)
+export function LanguageProvider({ children, initialLanguage }) {
+  const [language, setLanguageState] = useState(() =>
+    initialLanguage === undefined
+      ? readStoredLanguage()
+      : resolveLanguage(initialLanguage),
+  )
   const direction = getDirection(language)
 
   useEffect(() => {
