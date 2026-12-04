@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Sidebar } from './Components/layout/Sidebar.jsx'
+import { DataStatusBanner } from './Components/layout/DataStatusBanner.jsx'
 import { TopBar } from './Components/layout/TopBar.jsx'
 import { useWorkspace } from './features/workspace/useWorkspace.js'
 import { BusinessOverviewPage } from './pages/BusinessOverviewPage.jsx'
@@ -10,6 +11,8 @@ import {
   BusinessNotFoundPage,
   NotFoundPage,
 } from './pages/NotFoundPage.jsx'
+import { ProductsPage } from './pages/ProductsPage.jsx'
+import { SalesPage } from './pages/SalesPage.jsx'
 import { WorkspacePlaceholderPage } from './pages/WorkspacePlaceholderPage.jsx'
 
 function App() {
@@ -26,6 +29,7 @@ function App() {
 
       <main className="workspace" id="dashboard">
         <TopBar />
+        <DataStatusBanner />
 
         {isNotFound ? (
           <BusinessNotFoundPage businessId={routeBusinessId} />
@@ -39,11 +43,11 @@ function App() {
             />
             <Route
               path="business/:businessId/products"
-              element={<WorkspacePlaceholderPage section="products" />}
+              element={<ProductsPage />}
             />
             <Route
               path="business/:businessId/sales"
-              element={<WorkspacePlaceholderPage section="sales" />}
+              element={<SalesPage />}
             />
             <Route
               path="business/:businessId/scenarios"

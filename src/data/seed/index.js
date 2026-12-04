@@ -53,3 +53,29 @@ export const seedSalesRecords = Object.freeze([
 export const demoBusinessIds = Object.freeze(
   seedBusinesses.map((business) => business.id),
 )
+
+export const seedBusinessIds = Object.freeze(
+  seedBusinesses.map((business) => business.id),
+)
+export const seedProductIds = Object.freeze(
+  seedProducts.map((product) => product.id),
+)
+export const seedSalesRecordIds = Object.freeze(
+  seedSalesRecords.map((record) => record.id),
+)
+
+const seedBusinessIdSet = new Set(seedBusinessIds)
+const seedProductIdSet = new Set(seedProductIds)
+const seedSalesRecordIdSet = new Set(seedSalesRecordIds)
+
+export function isSeedBusinessId(id) {
+  return seedBusinessIdSet.has(id)
+}
+
+export function isSeedProductId(id) {
+  return seedProductIdSet.has(id)
+}
+
+export function isSeedSalesRecordId(id) {
+  return seedSalesRecordIdSet.has(id)
+}

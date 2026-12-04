@@ -14,7 +14,10 @@ import { Link } from 'react-router-dom'
 import { PageShell } from '../Components/layout/PageShell.jsx'
 import { localizeBusinessProfile } from '../features/workspace/businessDisplay.js'
 import { useWorkspace } from '../features/workspace/useWorkspace.js'
-import { businessPath } from '../features/workspace/workspaceRoutes.js'
+import {
+  BUSINESSES_PATH,
+  businessPath,
+} from '../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../i18n/useLanguage.js'
 
 const SHORTCUTS = [
@@ -87,6 +90,11 @@ export function BusinessOverviewPage() {
       title={businessName}
       description={t('pages.overview.description')}
       badge={business.isSyntheticDemo ? t('common.syntheticDemo') : undefined}
+      actions={
+        <Link className="button button--ghost" to={BUSINESSES_PATH}>
+          {t('pages.overview.manageBusiness')}
+        </Link>
+      }
     >
       <section
         className="workspace-summary-grid"
@@ -112,8 +120,13 @@ export function BusinessOverviewPage() {
         </p>
       )}
 
-      {business.isSyntheticDemo && (
-        <p className="page-note">{t('workspace.syntheticDemoNote')}</p>
+      {business.isSyntheticDemo ? (
+        <>
+          <p className="page-note">{t('workspace.syntheticDemoNote')}</p>
+          <p className="page-note">{t('management.pageNotes.seedBusiness')}</p>
+        </>
+      ) : (
+        <p className="page-note">{t('management.pageNotes.userBusiness')}</p>
       )}
 
       <section className="workspace-shortcuts">

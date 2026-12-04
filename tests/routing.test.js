@@ -9,6 +9,8 @@ let vite
 let App
 let LanguageProvider
 let WorkspaceProvider
+let createWorkspaceStore
+let buildBusinessEntity
 
 before(async () => {
   vite = await createServer({
@@ -24,13 +26,19 @@ before(async () => {
   WorkspaceProvider = (
     await vite.ssrLoadModule('/src/features/workspace/WorkspaceProvider.jsx')
   ).WorkspaceProvider
+  createWorkspaceStore = (
+    await vite.ssrLoadModule('/src/data/store/createWorkspaceStore.js')
+  ).createWorkspaceStore
+  buildBusinessEntity = (
+    await vite.ssrLoadModule('/src/features/management/entityFactory.js')
+  ).buildBusinessEntity
 })
 
 after(async () => {
   await vite?.close()
 })
 
-function renderRoute(pathname, language = 'en') {
+function renderRoute(pathname, language = 'en', store = null) {
   return renderToStaticMarkup(
     React.createElement(
       StaticRouter,
@@ -40,7 +48,7 @@ function renderRoute(pathname, language = 'en') {
         { initialLanguage: language },
         React.createElement(
           WorkspaceProvider,
-          null,
+          store ? { store } : null,
           React.createElement(App),
         ),
       ),
@@ -139,22 +147,68 @@ test('renders a demo business with its own repository summary', () => {
   )
 })
 
-test('renders demo business placeholder routes on direct navigation', () => {
+test('renders user-created businesses with management controls', () => {
+  const store = createWorkspaceStore()
+  const result = buildBusinessEntity(
+    {
+      nameEn: 'Atlas Goods',
+      nameAr: 'بضائع أطلس',
+      baseCurrency: 'USD',
+      location: 'Amman, Jordan',
+      ownerName: 'Sam Rivera',
+    },
+    { existingIds: new Set() },
+  )
+
+  assert.equal(result.valid, true, JSON.stringify(result.errors))
+  const business = store.actions.createBusiness(result.entity)
+
+  const listMarkup = renderRoute('/businesses', 'en', store)
+  assert.match(listMarkup, /Atlas Goods/)
+  assert.match(listMarkup, /USER DATA/)
+  assert.match(listMarkup, /Add business/)
+  assert.match(listMarkup, / Edit<\/button>/)
+  assert.match(listMarkup, / Delete<\/button>/)
+  assert.equal((listMarkup.match(/class="business-card"/g) ?? []).length, 4)
+
+  const overviewMarkup = renderRoute(`/business/${business.id}`, 'en', store)
+  assert.match(overviewMarkup, /data-page="business-overview"/)
+  assert.match(overviewMarkup, /Atlas Goods/)
+  assert.match(overviewMarkup, /stored locally in this browser/)
+
+  const productsMarkup = renderRoute(
+    `/business/${business.id}/products`,
+    'en',
+    store,
+  )
+  assert.match(productsMarkup, /data-page="products"/)
+  assert.match(productsMarkup, /No products yet/)
+  assert.match(productsMarkup, /Add product/)
+})
+
+test('renders demo business sales on direct navigation', () => {
   const markup = renderRoute('/business/harbor-light-goods/sales')
 
   assert.match(markup, /data-page="sales"/)
-  assert.match(markup, /Sales tracking is coming later/)
-  assert.match(markup, /COMING SOON/)
+  assert.match(markup, /Read-only demo record/)
+  assert.match(markup, /SYNTHETIC DEMO/)
   assert.match(
     getAnchorTag(markup, 'sales'),
     /href="\/business\/harbor-light-goods\/sales"/,
   )
 })
 
-test('renders every workspace placeholder route on direct navigation', () => {
+test('renders read-only products for a demo business', () => {
+  const markup = renderRoute('/business/northstar-supply/products')
+
+  assert.match(markup, /data-page="products"/)
+  assert.match(markup, /Woven Market Tote/)
+  assert.match(markup, /Read-only demo record/)
+  assert.doesNotMatch(markup, /Add product/)
+})
+
+test('renders every remaining workspace placeholder route on direct navigation', () => {
   const routes = [
-    ['products', /Product management is coming next/],
-    ['sales', /Sales tracking is coming later/],
     ['scenarios', /Saved scenarios are coming later/],
     ['settings', /Business settings are coming later/],
   ]
@@ -220,9 +274,9 @@ test('renders Arabic route content and navigation labels', () => {
 
   assert.match(markup, /data-page="products"/)
   assert.match(markup, /المنتجات/)
-  assert.match(markup, /قادم قريبًا/)
+  assert.match(markup, /أدر المنتجات/)
   assert.match(markup, /aria-label="تبديل النشاط التجاري"/)
-  assert.doesNotMatch(markup, /Product management is coming next/)
+  assert.doesNotMatch(markup, /Manage the products/)
 })
 
 test('renders English route content and navigation labels', () => {
@@ -230,8 +284,8 @@ test('renders English route content and navigation labels', () => {
 
   assert.match(markup, /data-page="products"/)
   assert.match(markup, />Products</)
-  assert.match(markup, /Product management is coming next/)
-  assert.doesNotMatch(markup, /قادم قريبًا/)
+  assert.match(markup, /Manage the products/)
+  assert.doesNotMatch(markup, /أدر المنتجات/)
 })
 
 test('renders Arabic business details for a demo business', () => {
