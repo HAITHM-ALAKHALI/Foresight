@@ -442,6 +442,13 @@ button:active:not(:disabled) {
   color: color-mix(in srgb, var(--ink) 63%, var(--paper));
 }
 
+.page-heading__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
 .page-heading h2 {
   margin: 0;
   color: var(--ink);
@@ -686,8 +693,16 @@ button:active:not(:disabled) {
 }
 
 .business-card__copy strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
   font-size: 14px;
   font-weight: 650;
+}
+
+.business-card__copy strong .demo-label {
+  font-size: 8px;
 }
 
 .business-card__copy small {
@@ -2797,7 +2812,8 @@ html[lang='ar'] .page-heading h2,
 html[lang='ar'] .empty-state h3,
 html[lang='ar'] .workspace-shortcuts h3,
 html[lang='ar'] .workspace-summary-card__label,
-html[lang='ar'] .empty-state__badge {
+html[lang='ar'] .empty-state__badge,
+html[lang='ar'] .demo-label {
   letter-spacing: normal;
 }
 

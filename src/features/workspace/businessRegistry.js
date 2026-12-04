@@ -1,21 +1,14 @@
-import { adaptLegacyBusiness } from '../../data/adapters/index.js'
-import { store } from '../../data/store.js'
+import { dataRepository } from '../../data/repositories/index.js'
 
-// Phase 2 deliberately exposes only the business records that already exist.
-// The legacy store is adapted once at module load so React state never has to
-// hold a second copy of the same business record.
-export const defaultBusiness = adaptLegacyBusiness(store)
+export const DEFAULT_BUSINESS_ID = 'northstar-supply'
 
-export const businesses = Object.freeze([defaultBusiness])
-
-const businessesById = new Map(
-  businesses.map((business) => [business.id, business]),
-)
+// The registry is a thin read-only view over the centralized repository. It no
+// longer keeps its own hardcoded list of businesses.
+export const businesses = dataRepository.businesses.getAll()
 
 export function getBusinessById(businessId) {
-  if (typeof businessId !== 'string') {
-    return null
-  }
-
-  return businessesById.get(businessId) ?? null
+  return dataRepository.businesses.getById(businessId)
 }
+
+export const defaultBusiness =
+  getBusinessById(DEFAULT_BUSINESS_ID) ?? businesses[0] ?? null

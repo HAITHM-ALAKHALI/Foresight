@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BarChart3,
   Box,
   CheckCircle2,
   MapPin,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageShell } from '../Components/layout/PageShell.jsx'
+import { localizeBusinessProfile } from '../features/workspace/businessDisplay.js'
 import { useWorkspace } from '../features/workspace/useWorkspace.js'
 import { businessPath } from '../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../i18n/useLanguage.js'
@@ -24,18 +26,14 @@ const SHORTCUTS = [
 
 export function BusinessOverviewPage() {
   const { t, language } = useLanguage()
-  const { activeBusiness: business } = useWorkspace()
+  const { activeBusiness: business, summary } = useWorkspace()
 
   if (!business) {
     return null
   }
 
   const businessName = business.name[language] ?? business.name.en
-  const location = t(
-    'store.location',
-    {},
-    business.profile.location?.label ?? '',
-  )
+  const { location, ownerName } = localizeBusinessProfile(business, t)
 
   const summaryItems = [
     {
@@ -54,13 +52,31 @@ export function BusinessOverviewPage() {
       id: 'owner',
       icon: User,
       label: t('workspace.ownerLabel'),
-      value: business.profile.ownerName ?? '—',
+      value: ownerName || '—',
     },
     {
       id: 'status',
       icon: CheckCircle2,
       label: t('workspace.statusLabel'),
       value: t('workspace.statusActive'),
+    },
+    {
+      id: 'products',
+      icon: Box,
+      label: t('workspace.productsLabel'),
+      value: summary?.productCount ?? 0,
+    },
+    {
+      id: 'sales-records',
+      icon: ReceiptText,
+      label: t('workspace.salesRecordsLabel'),
+      value: summary?.salesRecordCount ?? 0,
+    },
+    {
+      id: 'recorded-units',
+      icon: BarChart3,
+      label: t('workspace.recordedUnitsLabel'),
+      value: (summary?.totalUnitsSold ?? 0).toLocaleString('en-US'),
     },
   ]
 
@@ -70,6 +86,7 @@ export function BusinessOverviewPage() {
       eyebrow={t('workspace.eyebrow')}
       title={businessName}
       description={t('pages.overview.description')}
+      badge={business.isSyntheticDemo ? t('common.syntheticDemo') : undefined}
     >
       <section
         className="workspace-summary-grid"
@@ -85,6 +102,19 @@ export function BusinessOverviewPage() {
           </article>
         ))}
       </section>
+
+      {summary?.period?.start && (
+        <p className="page-note">
+          {t('workspace.recordedPeriodNote', {
+            start: summary.period.start,
+            end: summary.period.end,
+          })}
+        </p>
+      )}
+
+      {business.isSyntheticDemo && (
+        <p className="page-note">{t('workspace.syntheticDemoNote')}</p>
+      )}
 
       <section className="workspace-shortcuts">
         <h3>{t('pages.overview.shortcutsTitle')}</h3>

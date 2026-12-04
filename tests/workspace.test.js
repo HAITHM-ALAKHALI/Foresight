@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { translate } from '../src/i18n/index.js'
 import { getBusinessSwitchTarget } from '../src/features/workspace/businessSwitcher.js'
+import { localizeBusinessProfile } from '../src/features/workspace/businessDisplay.js'
 import {
   businesses,
   defaultBusiness,
@@ -14,13 +16,18 @@ import {
   parseWorkspaceLocation,
 } from '../src/features/workspace/workspaceRoutes.js'
 
-test('exposes the existing business through the Phase 1 legacy adapter', () => {
+test('exposes the existing business and demo businesses through the repository', () => {
   assert.equal(defaultBusiness.id, 'northstar-supply')
   assert.equal(defaultBusiness.baseCurrency, 'USD')
   assert.equal(defaultBusiness.name.en, 'Northstar Supply')
-  assert.equal(businesses.length, 1)
+  assert.deepEqual(
+    businesses.map((business) => business.id),
+    ['northstar-supply', 'cedar-clay-studio', 'harbor-light-goods'],
+  )
   assert.equal(businesses[0], defaultBusiness)
   assert.equal(getBusinessById('northstar-supply'), defaultBusiness)
+  assert.equal(getBusinessById('cedar-clay-studio').baseCurrency, 'EUR')
+  assert.equal(getBusinessById('harbor-light-goods').baseCurrency, 'CAD')
   assert.equal(getBusinessById('missing-business'), null)
   assert.equal(getBusinessById(null), null)
 })
@@ -92,12 +99,18 @@ test('resolves the root route and workspace routes to the same business record',
   assert.equal(root.isLoading, false)
   assert.equal(root.activeBusiness, defaultBusiness)
   assert.equal(root.businessId, 'northstar-supply')
+  assert.equal(root.products.length, 8)
+  assert.equal(root.salesRecords.length, 8)
+  assert.equal(root.summary.productCount, 8)
+  assert.equal(root.summary.totalUnitsSold, 987)
 
   assert.equal(workspace.status, 'ready')
   assert.equal(workspace.activeBusiness, defaultBusiness)
   assert.equal(workspace.activeBusiness, root.activeBusiness)
   assert.equal(workspace.businessId, 'northstar-supply')
   assert.equal(workspace.section, 'overview')
+  assert.equal(workspace.products, root.products)
+  assert.equal(workspace.summary, root.summary)
 })
 
 test('resolves invalid business IDs to a not-found workspace state', () => {
@@ -111,6 +124,9 @@ test('resolves invalid business IDs to a not-found workspace state', () => {
   assert.equal(workspace.routeBusinessId, 'not-a-real-business')
   assert.equal(workspace.businessId, 'not-a-real-business')
   assert.equal(workspace.section, 'products')
+  assert.equal(workspace.products.length, 0)
+  assert.equal(workspace.salesRecords.length, 0)
+  assert.equal(workspace.summary, null)
 })
 
 test('resolves a workspace section from the URL', () => {
@@ -118,6 +134,98 @@ test('resolves a workspace section from the URL', () => {
 
   assert.equal(workspace.section, 'sales')
   assert.equal(workspace.activeBusiness, defaultBusiness)
+})
+
+test('scopes products, sales records, and the summary to the active business', () => {
+  const cedar = resolveWorkspace('/business/cedar-clay-studio')
+  const harborProducts = resolveWorkspace(
+    '/business/harbor-light-goods/products',
+  )
+
+  assert.equal(cedar.activeBusiness.id, 'cedar-clay-studio')
+  assert.equal(cedar.products.length, 3)
+  assert.equal(
+    cedar.products.every(
+      (product) => product.businessId === 'cedar-clay-studio',
+    ),
+    true,
+  )
+  assert.equal(cedar.salesRecords.length, 3)
+  assert.equal(
+    cedar.salesRecords.every(
+      (record) => record.businessId === 'cedar-clay-studio',
+    ),
+    true,
+  )
+  assert.equal(cedar.summary.currency, 'EUR')
+  assert.equal(cedar.summary.productCount, 3)
+  assert.equal(cedar.summary.totalUnitsSold, 191)
+
+  assert.equal(harborProducts.section, 'products')
+  assert.equal(harborProducts.activeBusiness.id, 'harbor-light-goods')
+  assert.equal(harborProducts.products.length, 3)
+  assert.equal(
+    harborProducts.products.some(
+      (product) => product.businessId === 'northstar-supply',
+    ),
+    false,
+  )
+  assert.equal(harborProducts.summary.currency, 'CAD')
+  assert.equal(harborProducts.summary.totalUnitsSold, 177)
+})
+
+test('resolves the active business records through the supplied repository', () => {
+  const customBusiness = {
+    id: 'northstar-supply',
+    name: { en: 'Injected Business' },
+    baseCurrency: 'USD',
+    profile: {},
+  }
+  const customProduct = {
+    id: 'injected-product',
+    businessId: 'northstar-supply',
+  }
+  const customSale = { id: 'injected-sale', businessId: 'northstar-supply' }
+  const repository = {
+    businesses: {
+      getAll: () => [customBusiness],
+      getById: (id) => (id === 'northstar-supply' ? customBusiness : null),
+      getSummary: () => ({
+        businessId: 'northstar-supply',
+        productCount: 1,
+        totalUnitsSold: 5,
+      }),
+    },
+    products: {
+      getByBusinessId: () => [customProduct],
+    },
+    salesRecords: {
+      getByBusinessId: () => [customSale],
+    },
+  }
+
+  const workspace = resolveWorkspace('/', repository)
+
+  assert.equal(workspace.activeBusiness, customBusiness)
+  assert.equal(workspace.products[0], customProduct)
+  assert.equal(workspace.salesRecords[0], customSale)
+  assert.equal(workspace.summary.totalUnitsSold, 5)
+})
+
+test('localizes business profile fields without duplicating business records', () => {
+  const tAr = (key, params, fallback) =>
+    translate('ar', key, params, fallback)
+  const tEn = (key, params, fallback) =>
+    translate('en', key, params, fallback)
+
+  assert.deepEqual(localizeBusinessProfile(getBusinessById('cedar-clay-studio'), tEn), {
+    location: 'Porto, Portugal',
+    ownerName: 'Mara Silva',
+  })
+  assert.deepEqual(localizeBusinessProfile(getBusinessById('cedar-clay-studio'), tAr), {
+    location: 'بورتو، البرتغال',
+    ownerName: 'مارا سيلفا',
+  })
 })
 
 test('business switching preserves supported sections and otherwise uses the overview', () => {

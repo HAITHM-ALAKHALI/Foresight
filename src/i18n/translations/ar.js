@@ -20,6 +20,7 @@ export const ar = {
     monthlyOverview: 'نظرة شهرية',
     dismiss: 'إغلاق الرسالة',
     comingSoon: 'قادم قريبًا',
+    syntheticDemo: 'بيانات تجريبية',
   },
   nav: {
     workspace: 'مساحة العمل',
@@ -251,6 +252,12 @@ export const ar = {
     ownerLabel: 'المالك',
     statusLabel: 'الحالة',
     statusActive: 'نشط',
+    productsLabel: 'المنتجات',
+    salesRecordsLabel: 'سجلات المبيعات',
+    recordedUnitsLabel: 'الوحدات المسجّلة',
+    recordedPeriodNote: 'تغطي سجلات المبيعات الفترة من {start} إلى {end}.',
+    syntheticDemoNote:
+      'تستخدم مساحة العمل هذه بيانات تجريبية خيالية. السجلات ليست بيانات عملاء حقيقية أو سجلات مبيعات موثّقة.',
   },
   pages: {
     overview: {
@@ -314,6 +321,20 @@ export const ar = {
     ownerFullName: 'أليكس مورغان',
     ownerRole: 'صاحب المتجر',
     location: 'بورتلاند، أوريغون',
+  },
+  businessDisplay: {
+    'northstar-supply': {
+      location: 'بورتلاند، أوريغون',
+      ownerName: 'أليكس مورغان',
+    },
+    'cedar-clay-studio': {
+      location: 'بورتو، البرتغال',
+      ownerName: 'مارا سيلفا',
+    },
+    'harbor-light-goods': {
+      location: 'هاليفاكس، نوفا سكوشا',
+      ownerName: 'جونا ريد',
+    },
   },
   products: {
     'tote-01': {

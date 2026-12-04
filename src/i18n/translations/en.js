@@ -20,6 +20,7 @@ export const en = {
     monthlyOverview: 'MONTHLY OVERVIEW',
     dismiss: 'Dismiss message',
     comingSoon: 'COMING SOON',
+    syntheticDemo: 'SYNTHETIC DEMO',
   },
   nav: {
     workspace: 'WORKSPACE',
@@ -252,6 +253,12 @@ export const en = {
     ownerLabel: 'Owner',
     statusLabel: 'Status',
     statusActive: 'Active',
+    productsLabel: 'Products',
+    salesRecordsLabel: 'Sales records',
+    recordedUnitsLabel: 'Recorded units',
+    recordedPeriodNote: 'Sales records cover {start} to {end}.',
+    syntheticDemoNote:
+      'This workspace uses synthetic demo fixtures. The records are not real customer data or verified sales history.',
   },
   pages: {
     overview: {
@@ -316,6 +323,20 @@ export const en = {
     ownerFullName: 'Alex Morgan',
     ownerRole: 'Store owner',
     location: 'Portland, Oregon',
+  },
+  businessDisplay: {
+    'northstar-supply': {
+      location: 'Portland, Oregon',
+      ownerName: 'Alex Morgan',
+    },
+    'cedar-clay-studio': {
+      location: 'Porto, Portugal',
+      ownerName: 'Mara Silva',
+    },
+    'harbor-light-goods': {
+      location: 'Halifax, Nova Scotia',
+      ownerName: 'Jonah Reed',
+    },
   },
   products: {
     'tote-01': {

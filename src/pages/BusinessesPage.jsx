@@ -2,6 +2,7 @@ import { ArrowRight, Building2, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../Components/EmptyState.jsx'
 import { PageShell } from '../Components/layout/PageShell.jsx'
+import { localizeBusinessProfile } from '../features/workspace/businessDisplay.js'
 import { useWorkspace } from '../features/workspace/useWorkspace.js'
 import { businessPath } from '../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../i18n/useLanguage.js'
@@ -16,6 +17,11 @@ export function BusinessesPage() {
       eyebrow={t('pages.businesses.eyebrow')}
       title={t('pages.businesses.title')}
       description={t('pages.businesses.description')}
+      badge={
+        businesses.some((business) => business.isSyntheticDemo)
+          ? t('common.syntheticDemo')
+          : undefined
+      }
     >
       {businesses.length === 0 ? (
         <EmptyState
@@ -28,11 +34,7 @@ export function BusinessesPage() {
           {businesses.map((business) => {
             const isCurrent = business.id === activeBusiness?.id
             const businessName = business.name[language] ?? business.name.en
-            const location = t(
-              'store.location',
-              {},
-              business.profile.location?.label ?? '',
-            )
+            const { location } = localizeBusinessProfile(business, t)
 
             return (
               <li key={business.id}>
@@ -45,7 +47,14 @@ export function BusinessesPage() {
                     <Building2 size={20} strokeWidth={1.8} />
                   </span>
                   <span className="business-card__copy">
-                    <strong>{businessName}</strong>
+                    <strong>
+                      {businessName}
+                      {business.isSyntheticDemo && (
+                        <span className="demo-label">
+                          {t('common.syntheticDemo')}
+                        </span>
+                      )}
+                    </strong>
                     <small>
                       <MapPin size={13} aria-hidden="true" /> {location} ·{' '}
                       {business.baseCurrency}

@@ -1,4 +1,4 @@
-import { DEFAULT_PRICE_ELASTICITY } from '../../../data/products.js'
+import { DEFAULT_PRICE_ELASTICITY } from '../../../data/reference/coffeeBenchmark.js'
 
 const CHANGE_EPSILON = 1e-9
 

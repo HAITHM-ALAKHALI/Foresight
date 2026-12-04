@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getBusinessSwitchTarget } from '../../features/workspace/businessSwitcher.js'
+import { localizeBusinessProfile } from '../../features/workspace/businessDisplay.js'
 import { useWorkspace } from '../../features/workspace/useWorkspace.js'
 import { getActiveSection } from '../../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../../i18n/useLanguage.js'
@@ -28,17 +29,8 @@ export function TopBar() {
   } = useWorkspace()
 
   const business = activeBusiness ?? defaultBusiness
-  const businessName = business.name[language] ?? business.name.en
-  const location = t(
-    'store.location',
-    {},
-    business.profile.location?.label ?? '',
-  )
-  const ownerName = t(
-    'store.ownerFullName',
-    {},
-    business.profile.ownerName ?? '',
-  )
+  const businessName = business?.name?.[language] ?? business?.name?.en ?? ''
+  const { location, ownerName } = localizeBusinessProfile(business, t)
   const initials = ownerName
     .trim()
     .split(/\s+/)
@@ -106,7 +98,7 @@ export function TopBar() {
           <span className="store-switcher__copy">
             <select
               className="store-switcher__select"
-              value={business.id}
+              value={business?.id ?? ''}
               onChange={handleBusinessChange}
               aria-label={t('workspace.switcherLabel')}
             >

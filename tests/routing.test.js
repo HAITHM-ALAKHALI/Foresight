@@ -91,13 +91,18 @@ test('uses real workspace routes in the sidebar', () => {
   assert.doesNotMatch(markup, /href="#dashboard"/)
 })
 
-test('renders the business list with the existing business only', () => {
+test('renders every repository business in the business list', () => {
   const markup = renderRoute('/businesses')
 
   assert.match(markup, /data-page="businesses"/)
   assert.match(markup, /Current workspace/)
   assert.match(markup, /href="\/business\/northstar-supply"/)
-  assert.equal((markup.match(/class="business-card"/g) ?? []).length, 1)
+  assert.match(markup, /href="\/business\/cedar-clay-studio"/)
+  assert.match(markup, /href="\/business\/harbor-light-goods"/)
+  assert.match(markup, /Cedar &amp; Clay Studio/)
+  assert.match(markup, /Harbor Light Goods/)
+  assert.match(markup, /SYNTHETIC DEMO/)
+  assert.equal((markup.match(/class="business-card"/g) ?? []).length, 3)
 })
 
 test('renders the business overview on direct navigation', () => {
@@ -107,11 +112,42 @@ test('renders the business overview on direct navigation', () => {
   assert.match(markup, /Northstar Supply/)
   assert.match(markup, /USD/)
   assert.match(markup, /Portland, Oregon/)
+  assert.match(markup, /Recorded units/)
+  assert.match(markup, /987/)
   assert.doesNotMatch(markup, /data-page="dashboard"/)
   assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
   assert.match(
     getAnchorTag(markup, 'dashboard'),
     /href="\/business\/northstar-supply"/,
+  )
+})
+
+test('renders a demo business with its own repository summary', () => {
+  const markup = renderRoute('/business/cedar-clay-studio')
+
+  assert.match(markup, /data-page="business-overview"/)
+  assert.match(markup, /Cedar &amp; Clay Studio/)
+  assert.match(markup, /EUR/)
+  assert.match(markup, /Porto, Portugal/)
+  assert.match(markup, /Mara Silva/)
+  assert.match(markup, /191/)
+  assert.match(markup, /SYNTHETIC DEMO/)
+  assert.doesNotMatch(markup, /Portland, Oregon/)
+  assert.match(
+    getAnchorTag(markup, 'dashboard'),
+    /href="\/business\/cedar-clay-studio"/,
+  )
+})
+
+test('renders demo business placeholder routes on direct navigation', () => {
+  const markup = renderRoute('/business/harbor-light-goods/sales')
+
+  assert.match(markup, /data-page="sales"/)
+  assert.match(markup, /Sales tracking is coming later/)
+  assert.match(markup, /COMING SOON/)
+  assert.match(
+    getAnchorTag(markup, 'sales'),
+    /href="\/business\/harbor-light-goods\/sales"/,
   )
 })
 
@@ -172,7 +208,11 @@ test('renders the business switcher with currently available businesses', () => 
   assert.match(switcher, /<select/)
   assert.match(switcher, /aria-label="Switch business"/)
   assert.match(switcher, /<option value="northstar-supply"/)
-  assert.equal((switcher.match(/<option/g) ?? []).length, 1)
+  assert.match(switcher, /<option value="cedar-clay-studio"/)
+  assert.match(switcher, /<option value="harbor-light-goods"/)
+  assert.match(switcher, /Cedar &amp; Clay Studio/)
+  assert.match(switcher, /Harbor Light Goods/)
+  assert.equal((switcher.match(/<option/g) ?? []).length, 3)
 })
 
 test('renders Arabic route content and navigation labels', () => {
@@ -192,6 +232,18 @@ test('renders English route content and navigation labels', () => {
   assert.match(markup, />Products</)
   assert.match(markup, /Product management is coming next/)
   assert.doesNotMatch(markup, /قادم قريبًا/)
+})
+
+test('renders Arabic business details for a demo business', () => {
+  const markup = renderRoute('/business/cedar-clay-studio', 'ar')
+
+  assert.match(markup, /data-page="business-overview"/)
+  assert.match(markup, /استوديو سيدار وكلاي/)
+  assert.match(markup, /بورتو، البرتغال/)
+  assert.match(markup, /مارا سيلفا/)
+  assert.match(markup, /EUR/)
+  assert.match(markup, /بيانات تجريبية/)
+  assert.doesNotMatch(markup, /Porto, Portugal/)
 })
 
 test('supports back and forward navigation across workspace routes', async () => {

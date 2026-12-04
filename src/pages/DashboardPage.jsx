@@ -1,17 +1,15 @@
-import { useState } from 'react'
-import { demonstrationScenario, products } from '../data/products.js'
-import { store } from '../data/store.js'
+import { useMemo, useState } from 'react'
+import { demonstrationScenario } from '../data/reference/coffeeBenchmark.js'
 import { GettingStarted } from '../features/dashboard/components/GettingStarted.jsx'
 import { MetricCard } from '../features/dashboard/components/MetricCard.jsx'
 import { ProductDetailModal } from '../features/dashboard/components/ProductDetailModal.jsx'
 import { ProductTable } from '../features/dashboard/components/ProductTable.jsx'
 import { calculateDashboardMetrics } from '../features/dashboard/domain/calculateDashboardMetrics.js'
+import { toDashboardProducts } from '../features/dashboard/domain/toDashboardProducts.js'
 import { PricingSimulator } from '../features/simulation/components/PricingSimulator.jsx'
+import { useWorkspace } from '../features/workspace/useWorkspace.js'
 import { useLanguage } from '../i18n/useLanguage.js'
 import { formatCurrency } from '../utils/formatCurrency.js'
-
-const dashboardMetrics = calculateDashboardMetrics(products)
-const defaultSimulatedProduct = products[0]
 
 function getDefaultProposedPrice(product) {
   return String(product.suggestedPrice ?? product.price)
@@ -26,11 +24,33 @@ function scrollToSection(sectionId) {
 
 export function DashboardPage() {
   const { t } = useLanguage()
+  const {
+    activeBusiness,
+    defaultBusiness,
+    products: domainProducts,
+    salesRecords,
+  } = useWorkspace()
+
+  const products = useMemo(
+    () => toDashboardProducts(domainProducts, salesRecords),
+    [domainProducts, salesRecords],
+  )
+  const dashboardMetrics = useMemo(
+    () => calculateDashboardMetrics(products),
+    [products],
+  )
+  const defaultSimulatedProduct = products[0]
+
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [simulatedProduct, setSimulatedProduct] = useState(defaultSimulatedProduct)
   const [proposedPriceInput, setProposedPriceInput] = useState(() =>
-    getDefaultProposedPrice(defaultSimulatedProduct),
+    defaultSimulatedProduct ? getDefaultProposedPrice(defaultSimulatedProduct) : '',
   )
+
+  const business = activeBusiness ?? defaultBusiness
+  const storeCurrency = business?.baseCurrency ?? 'USD'
+  const ownerName = business?.profile?.ownerName ?? ''
+  const ownerFirstName = ownerName.split(/\s+/)[0] || ''
 
   function exploreProducts() {
     scrollToSection('products')
@@ -54,7 +74,7 @@ export function DashboardPage() {
         <div>
           <h2>
             {t('dashboard.greeting', {
-              name: t('store.ownerFirstName', {}, store.owner.name.split(' ')[0]),
+              name: t('store.ownerFirstName', {}, ownerFirstName),
             })}
           </h2>
           <p>
@@ -72,7 +92,7 @@ export function DashboardPage() {
           featured
           label={t('dashboard.revenueLabel')}
           value={formatCurrency(dashboardMetrics.revenue, {
-            currency: store.currency,
+            currency: storeCurrency,
             maximumFractionDigits: 0,
           })}
           note={t('dashboard.revenueNote')}
@@ -86,7 +106,7 @@ export function DashboardPage() {
           <MetricCard
             label={t('dashboard.profitLabel')}
             value={formatCurrency(dashboardMetrics.estimatedProfit, {
-              currency: store.currency,
+              currency: storeCurrency,
               maximumFractionDigits: 0,
             })}
             note={t('dashboard.profitNote')}
@@ -119,7 +139,7 @@ export function DashboardPage() {
         </div>
         <ProductTable
           products={products}
-          currencyCode={store.currency}
+          currencyCode={storeCurrency}
           selectedProductId={simulatedProduct.id}
           onInspect={setSelectedProduct}
           onSimulate={(product) =>
@@ -134,7 +154,7 @@ export function DashboardPage() {
         demonstrationScenario={demonstrationScenario}
         selectedProduct={simulatedProduct}
         proposedPriceInput={proposedPriceInput}
-        storeCurrency={store.currency}
+        storeCurrency={storeCurrency}
         onSelectProduct={(product) => handleSelectProductForSimulation(product)}
         onChangeProposedPrice={setProposedPriceInput}
       />
@@ -150,7 +170,7 @@ export function DashboardPage() {
 
       <ProductDetailModal
         product={selectedProduct}
-        currencyCode={store.currency}
+        currencyCode={storeCurrency}
         onClose={() => setSelectedProduct(null)}
         onSimulate={(product) =>
           handleSelectProductForSimulation(product, { scrollToSimulator: true })
