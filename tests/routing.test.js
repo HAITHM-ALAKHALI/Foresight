@@ -186,6 +186,51 @@ test('renders user-created businesses with management controls', () => {
   assert.match(productsMarkup, /Add product/)
 })
 
+test('renders the imports page with file selection in English and Arabic', () => {
+  const store = createWorkspaceStore()
+  const result = buildBusinessEntity(
+    {
+      nameEn: 'Atlas Goods',
+      nameAr: 'بضائع أطلس',
+      baseCurrency: 'USD',
+      location: 'Amman, Jordan',
+      ownerName: 'Sam Rivera',
+    },
+    { existingIds: new Set() },
+  )
+
+  assert.equal(result.valid, true, JSON.stringify(result.errors))
+  const business = store.actions.createBusiness(result.entity)
+
+  const englishMarkup = renderRoute(
+    `/business/${business.id}/imports`,
+    'en',
+    store,
+  )
+  assert.match(englishMarkup, /data-page="imports"/)
+  assert.match(englishMarkup, /Import data/)
+  assert.match(englishMarkup, /type="file"/)
+  assert.match(englishMarkup, /CSV \(\.csv\)/)
+  assert.match(
+    getAnchorTag(englishMarkup, 'imports'),
+    new RegExp(`href="/business/${business.id}/imports"`),
+  )
+
+  const arabicMarkup = renderRoute(
+    `/business/${business.id}/imports`,
+    'ar',
+    store,
+  )
+  assert.match(arabicMarkup, /data-page="imports"/)
+  assert.match(arabicMarkup, /الاستيراد/)
+  assert.match(arabicMarkup, /نوع السجل/)
+  assert.match(arabicMarkup, /الملف المصدر/)
+  assert.match(arabicMarkup, /CSV \(\.csv\)/)
+
+  const demoMarkup = renderRoute('/business/northstar-supply/imports', 'en')
+  assert.match(demoMarkup, /read-only synthetic demo business/)
+})
+
 test('renders demo business sales on direct navigation', () => {
   const markup = renderRoute('/business/harbor-light-goods/sales')
 

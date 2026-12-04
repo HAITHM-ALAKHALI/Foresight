@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronRight,
   CircleHelp,
+  FileUp,
   Menu,
   ReceiptText,
   Settings2,
@@ -25,6 +26,7 @@ const navigation = [
   { id: 'businesses', icon: Building2 },
   { id: 'products', icon: Box },
   { id: 'sales', icon: ReceiptText },
+  { id: 'imports', icon: FileUp },
   { id: 'scenarios', icon: Sparkles },
 ]
 

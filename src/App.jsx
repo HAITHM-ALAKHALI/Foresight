@@ -7,6 +7,7 @@ import { useWorkspace } from './features/workspace/useWorkspace.js'
 import { BusinessOverviewPage } from './pages/BusinessOverviewPage.jsx'
 import { BusinessesPage } from './pages/BusinessesPage.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
+import { ImportsPage } from './pages/ImportsPage.jsx'
 import {
   BusinessNotFoundPage,
   NotFoundPage,
@@ -48,6 +49,10 @@ function App() {
             <Route
               path="business/:businessId/sales"
               element={<SalesPage />}
+            />
+            <Route
+              path="business/:businessId/imports"
+              element={<ImportsPage />}
             />
             <Route
               path="business/:businessId/scenarios"

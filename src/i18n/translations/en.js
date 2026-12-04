@@ -28,6 +28,7 @@ export const en = {
     businesses: 'Businesses',
     products: 'Products',
     sales: 'Sales',
+    imports: 'Imports',
     scenarios: 'Scenarios',
     settings: 'Settings',
     helpTitle: 'Here to help',
@@ -304,6 +305,8 @@ export const en = {
       suggestedPrice: 'Suggested price ({currency})',
       priceElasticity: 'Price elasticity',
       product: 'Product',
+      productId: 'Product ID',
+      productSku: 'Product SKU',
       periodStart: 'Period start',
       periodEnd: 'Period end',
       granularity: 'Granularity',
@@ -395,6 +398,175 @@ export const en = {
         'This business and its records are stored locally in this browser.',
     },
   },
+  imports: {
+    entity: {
+      product: 'Products',
+      sales: 'Sales',
+    },
+    common: {
+      cancel: 'Cancel import',
+    },
+    notes: {
+      seedBusiness:
+        'This is a read-only synthetic demo business. Imports are disabled so the demo and pricing values stay unchanged.',
+      storageLocked:
+        'Saved workspace data could not be loaded. Reset local data before importing.',
+    },
+    file: {
+      title: 'Import data',
+      description:
+        'Choose what to import, then select a CSV or Excel file from this device.',
+      entityLabel: 'Record type',
+      fileLabel: 'Source file',
+      supported: 'CSV (.csv) or Excel (.xlsx). Legacy .xls files are not supported.',
+      sizeLimit:
+        'Maximum file size: {size}. The file is read in this browser and is never uploaded.',
+      parsing: 'Reading and parsing the file…',
+      empty:
+        'Select a file to begin. You will see column mapping, a row preview, and validation results before anything is saved.',
+    },
+    sheet: {
+      title: 'Worksheet',
+      description:
+        'Choose the worksheet that contains the rows you want to import.',
+      label: 'Worksheet',
+    },
+    mapping: {
+      title: 'Column mapping',
+      description:
+        'Exact header matches are suggested. Review every mapping and choose a source column for each field.',
+      detectedHeaders: 'Detected {count} columns. Header row: {row}.',
+      ambiguous:
+        'These headers could refer to more than one field and were left unmapped: {headers}',
+      missingRequired: 'Map the required fields before importing: {fields}',
+      destination: 'Destination field',
+      source: 'Source column',
+      sample: 'Sample value',
+      required: 'Required',
+      notMapped: 'Not imported',
+      sourceFor: 'Source column for {field}',
+      unmappedTitle: 'Unmapped source columns ({count})',
+      unmappedNote:
+        'These columns will not be imported. Map them above or confirm they are not needed.',
+      allMapped: 'All source columns are mapped.',
+    },
+    preview: {
+      title: 'Preview and validation',
+      description:
+        'Every row is checked against the same business, product, currency, and date rules used by the rest of the workspace.',
+      total: 'Total rows',
+      valid: 'Valid',
+      invalid: 'Invalid',
+      duplicate: 'Duplicates',
+      row: 'Row',
+      status: 'Status',
+      record: 'Record',
+      issues: 'Issues',
+      ready: 'Ready',
+      noRows:
+        'No data rows were found. Check that the header row and worksheet are correct.',
+    },
+    status: {
+      valid: 'Valid',
+      invalid: 'Invalid',
+      duplicate: 'Duplicate',
+      update: 'Will update',
+    },
+    warnings: {
+      unrecognized_headers:
+        'No recognized headers were found. The first row is treated as the header; map the columns manually.',
+      duplicate_headers: 'Duplicate header "{header}" in columns {columns}.',
+      skipped_rows: '{count} row(s) above the header were ignored.',
+      ragged_rows: '{count} row(s) contain more cells than the header row.',
+      empty_rows_skipped: '{count} empty row(s) were skipped.',
+      no_data_rows: 'The file has a header row but no data rows.',
+      malformed_rows:
+        '{count} CSV parse warning(s) were found. Review the preview carefully.',
+      missing_required_mapping: 'Some required fields are not mapped.',
+      unmapped_columns:
+        '{count} source column(s) are not mapped and will not be imported.',
+      default_granularity:
+        'No granularity was provided; "{granularity}" will be used.',
+      product_will_update:
+        'An existing product with this SKU will be updated.',
+    },
+    errors: {
+      required: 'This value is required.',
+      required_mapping: 'Map a source column for this required field.',
+      invalid_number: 'Enter a valid number.',
+      invalid_date: 'Use a valid date in YYYY-MM-DD format.',
+      invalid_format: 'Use the expected format.',
+      invalid_type: 'Enter a valid value.',
+      invalid_enum: 'Choose one of the available options.',
+      invalid_value: 'Enter a valid value.',
+      out_of_range: 'The value is outside the allowed range.',
+      currency_mismatch:
+        'The currency must match the business base currency ({currency}).',
+      duplicate_in_file: 'This value appears more than once in the file.',
+      duplicate_product_sku:
+        'A product with SKU {sku} already exists in this business.',
+      duplicate_sales_row:
+        'This row duplicates another sales row in the file.',
+      missing_reference: 'No matching record exists in this business.',
+      cross_business_reference: 'This record belongs to another business.',
+      ambiguous_product_reference:
+        'The SKU and product ID refer to different products.',
+    },
+    parseErrors: {
+      empty_file: 'The file is empty or has no readable rows.',
+      csv_parse_failed: 'The CSV file could not be parsed.',
+      excel_parse_failed:
+        'The Excel workbook could not be read. Save it as .xlsx and try again.',
+      empty_workbook: 'The workbook does not contain any worksheets.',
+      sheet_not_found: 'The selected worksheet could not be found.',
+      unsupported_xls:
+        'Legacy .xls files are not supported. Save the workbook as .xlsx or .csv.',
+      unsupported_file: 'Choose a .csv or .xlsx file.',
+      file_too_large: 'The file is larger than the {maxSize} limit.',
+      read_failed: 'The file could not be read.',
+    },
+    fields: {
+      productReference: 'Product (SKU or ID)',
+    },
+    policy: {
+      label: 'If a product SKU already exists',
+      skip: 'Skip existing products',
+      update: 'Update existing products',
+      skipConsequence:
+        'Existing products are left unchanged. Rows with an existing SKU are shown as duplicates and skipped.',
+      updateConsequence:
+        'Existing user-created products with a matching SKU will be replaced by the values in this file. Demo records stay read-only. This cannot be undone from the import screen.',
+    },
+    review: {
+      title: 'Review and confirm',
+      description:
+        'Nothing is saved until you confirm. The whole batch is revalidated before it is committed.',
+      willCreate: 'Will create',
+      willUpdate: 'Will update',
+      willSkip: 'Will skip',
+      nothingToCommit:
+        'Map the required fields and fix or remove invalid rows before importing.',
+      commit: 'Import {count} record(s)',
+      cancel: 'Cancel import',
+    },
+    result: {
+      title: 'Import complete',
+      failedTitle: 'Import failed',
+      summary:
+        '{file}: {created} created, {updated} updated, {skipped} skipped. No partial import was saved.',
+      createdProducts: 'Products created',
+      updatedProducts: 'Products updated',
+      createdSales: 'Sales records created',
+      skipped: 'Rows skipped',
+    },
+    history: {
+      title: 'Import history',
+      description: 'Recent imports in this session.',
+      counts: '{created} created · {updated} updated · {skipped} skipped',
+      note:
+        'History is kept for this browser session only. The uploaded file is never stored.',
+    },
+  },
   pages: {
     overview: {
       description: 'A lightweight overview of this business workspace.',
@@ -424,6 +596,11 @@ export const en = {
       description: 'Record and manage sales for this business.',
       emptyTitle: 'No sales records yet',
       emptyBody: 'Add a sales record for this business.',
+    },
+    imports: {
+      title: 'Imports',
+      description:
+        'Import products and sales from a CSV or Excel file after reviewing every row.',
     },
     scenarios: {
       title: 'Scenarios',

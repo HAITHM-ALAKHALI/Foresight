@@ -7,6 +7,7 @@ export const WORKSPACE_SECTIONS = Object.freeze([
   'overview',
   'products',
   'sales',
+  'imports',
   'scenarios',
   'settings',
 ])

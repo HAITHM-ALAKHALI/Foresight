@@ -3,6 +3,7 @@ import {
   BarChart3,
   Box,
   CheckCircle2,
+  FileUp,
   MapPin,
   ReceiptText,
   Settings2,
@@ -23,6 +24,7 @@ import { useLanguage } from '../i18n/useLanguage.js'
 const SHORTCUTS = [
   { id: 'products', icon: Box },
   { id: 'sales', icon: ReceiptText },
+  { id: 'imports', icon: FileUp },
   { id: 'scenarios', icon: Sparkles },
   { id: 'settings', icon: Settings2 },
 ]

@@ -154,7 +154,7 @@ export function createWorkspaceStore({
     }
   }
 
-  function commit(nextUserData) {
+  function commit(nextUserData, { requirePersistence = false } = {}) {
     assertUnlocked()
 
     const frozen = freezeUserData(nextUserData)
@@ -162,12 +162,26 @@ export function createWorkspaceStore({
     // in-memory and persisted state stays untouched.
     const candidate = buildRepository(frozen)
 
+    if (requirePersistence && canPersist && storage) {
+      // Import batches must be all-or-nothing. Write the candidate before
+      // replacing in-memory state so a storage failure cannot leave a partial
+      // import visible for the rest of the session.
+      const writeResult = writePersistedUserData(storage, storageKey, frozen)
+
+      if (!writeResult.ok) {
+        throw new WorkspaceStoreError(
+          'storage_write_failed',
+          'The import could not be saved to local storage. No records were imported.',
+        )
+      }
+    }
+
     userData = frozen
     repository = candidate
     revision += 1
     persistenceError = null
 
-    if (canPersist && storage) {
+    if (!requirePersistence && canPersist && storage) {
       const writeResult = writePersistedUserData(storage, storageKey, userData)
 
       if (!writeResult.ok) {
@@ -599,6 +613,204 @@ export function createWorkspaceStore({
     return true
   }
 
+  function importRecords({ businessId, products = [], salesRecords = [] } = {}) {
+    assertUnlocked()
+
+    if (typeof businessId !== 'string' || businessId.trim() === '') {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'An active business is required to import records.',
+      )
+    }
+
+    assertSeedBusinessWritable(businessId)
+
+    if (!Array.isArray(products) || !Array.isArray(salesRecords)) {
+      throw new WorkspaceStoreError(
+        'invalid_batch',
+        'The import batch must contain product and sales arrays.',
+      )
+    }
+
+    if (products.length === 0 && salesRecords.length === 0) {
+      throw new WorkspaceStoreError(
+        'empty_batch',
+        'There are no valid records to import.',
+      )
+    }
+
+    const business = repository.businesses.getById(businessId)
+
+    if (!business) {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'The import must target an existing business.',
+      )
+    }
+
+    if (business.status && business.status !== 'active') {
+      throw new WorkspaceStoreError(
+        'inactive_business',
+        'Records can only be imported into an active business.',
+      )
+    }
+
+    let nextProducts = userData.products.slice()
+    const productIds = new Set(nextProducts.map((product) => product.id))
+
+    for (const entity of products) {
+      if (!isPlainObject(entity) || typeof entity.id !== 'string') {
+        throw new WorkspaceStoreError(
+          'invalid_batch',
+          'Every imported product must be a valid product entity.',
+        )
+      }
+
+      if (entity.businessId !== undefined && entity.businessId !== businessId) {
+        throw new WorkspaceStoreError(
+          'business_mismatch',
+          'An imported product cannot belong to another business.',
+        )
+      }
+
+      const existingUserProduct = findRecord(userData.products, entity.id)
+
+      if (existingUserProduct) {
+        if (existingUserProduct.businessId !== businessId) {
+          throw new WorkspaceStoreError(
+            'business_mismatch',
+            'A product cannot move between businesses.',
+          )
+        }
+
+        const record = Object.freeze({
+          ...entity,
+          id: entity.id,
+          businessId,
+          scope: 'business',
+          createdAt: existingUserProduct.createdAt,
+          source: { kind: 'manual' },
+        })
+
+        assertProduct(record)
+        nextProducts = replaceRecord(nextProducts, entity.id, record)
+        continue
+      }
+
+      if (repository.products.getById(entity.id) || productIds.has(entity.id)) {
+        throw new WorkspaceStoreError(
+          'duplicate',
+          `A product with the identifier ${entity.id} already exists.`,
+        )
+      }
+
+      const record = Object.freeze({
+        ...entity,
+        businessId,
+        scope: 'business',
+        source: { kind: 'manual' },
+      })
+
+      assertProduct(record)
+      nextProducts.push(record)
+      productIds.add(entity.id)
+    }
+
+    const productsById = new Map(
+      [...repository.products.getAll(), ...nextProducts].map((product) => [
+        product.id,
+        product,
+      ]),
+    )
+    const nextSalesRecords = userData.salesRecords.slice()
+    const salesRecordIds = new Set(
+      nextSalesRecords.map((record) => record.id),
+    )
+
+    for (const entity of salesRecords) {
+      if (!isPlainObject(entity) || typeof entity.id !== 'string') {
+        throw new WorkspaceStoreError(
+          'invalid_batch',
+          'Every imported sales record must be a valid sales entity.',
+        )
+      }
+
+      if (entity.businessId !== undefined && entity.businessId !== businessId) {
+        throw new WorkspaceStoreError(
+          'business_mismatch',
+          'An imported sales record cannot belong to another business.',
+        )
+      }
+
+      if (
+        repository.salesRecords.getById(entity.id) ||
+        salesRecordIds.has(entity.id)
+      ) {
+        throw new WorkspaceStoreError(
+          'duplicate',
+          `A sales record with the identifier ${entity.id} already exists.`,
+        )
+      }
+
+      const record = Object.freeze({
+        ...entity,
+        businessId,
+        source: { kind: 'manual' },
+      })
+
+      assertSalesRecord(record)
+
+      const product = productsById.get(record.productId)
+
+      if (!product) {
+        throw new WorkspaceStoreError(
+          'missing_reference',
+          'The imported sales record must reference an existing product.',
+        )
+      }
+
+      if (product.businessId !== businessId) {
+        throw new WorkspaceStoreError(
+          'business_mismatch',
+          'The imported sales record references a product in another business.',
+        )
+      }
+
+      if (record.currency !== business.baseCurrency) {
+        throw new WorkspaceStoreError(
+          'currency_mismatch',
+          'The imported sales record currency must match the business base currency.',
+        )
+      }
+
+      nextSalesRecords.push(record)
+      salesRecordIds.add(record.id)
+    }
+
+    commit(
+      {
+        ...userData,
+        products: nextProducts,
+        salesRecords: nextSalesRecords,
+      },
+      { requirePersistence: true },
+    )
+
+    const importedProductIds = new Set(products.map((product) => product.id))
+    const importedSalesRecordIds = new Set(
+      salesRecords.map((record) => record.id),
+    )
+
+    return {
+      products: nextProducts.filter((product) =>
+        importedProductIds.has(product.id),
+      ),
+      salesRecords: nextSalesRecords.filter((record) =>
+        importedSalesRecordIds.has(record.id),
+      ),
+    }
+  }
+
   function resetLocalData() {
     const result = clearPersistedUserData(storage, storageKey)
 
@@ -647,6 +859,7 @@ export function createWorkspaceStore({
     createSalesRecord,
     updateSalesRecord,
     removeSalesRecord,
+    importRecords,
   })
 
   return Object.freeze({
