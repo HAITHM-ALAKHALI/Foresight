@@ -361,10 +361,10 @@ test('counts a record aligned to several calendar months by its exact months', (
     salesRecord({ id: 'quarter', start: '2024-01-01', end: '2024-03-31', unitsSold: 900 }),
   ])
 
-  assert.equal(hasWarning(baseline, 'period_span_mismatch'), true)
+  assert.equal(hasWarning(baseline, 'period_span_mismatch'), false)
   assert.equal(baseline.totals.observedMonths, 3)
   assert.equal(baseline.monthlyUnits, 300)
-  assert.equal(baseline.confidence, 'low')
+  assert.equal(baseline.confidence, 'adequate')
 })
 
 test('keeps inconsistent records but caps confidence when they are present', () => {

@@ -245,7 +245,7 @@ export function resolveSimulationProduct(product, { manualMonthlyUnits } = {}) {
 
   const computed = product.baseline.monthlyUnits
 
-  if (typeof computed === 'number' && computed > 0) {
+  if (Number.isFinite(computed) && computed > 0) {
     return withBaselineInput(product, computed, 'computed')
   }
 

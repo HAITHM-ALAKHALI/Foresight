@@ -151,6 +151,21 @@ function normalizeRecord(record, index, productId) {
     );
   }
 
+  const returnsUnits =
+    record.returnsUnits === undefined ? 0 : record.returnsUnits;
+
+  if (typeof returnsUnits !== "number" || !Number.isFinite(returnsUnits)) {
+    throw new TypeError(
+      `Sales record ${record.id} must have finite numeric returnsUnits.`,
+    );
+  }
+
+  if (returnsUnits < 0) {
+    throw new RangeError(
+      `Sales record ${record.id} must have non-negative returnsUnits.`,
+    );
+  }
+
   const startParts = parseDate(start, `Sales record ${record.id} period.start`);
   const endParts = parseDate(end, `Sales record ${record.id} period.end`);
 
@@ -180,7 +195,7 @@ function normalizeRecord(record, index, productId) {
     end: record.period.end,
     granularity,
     unitsSold: record.unitsSold,
-    returnsUnits: record.returnsUnits ?? 0,
+    returnsUnits,
     startDay: startParts.dayNumber,
     endDay: endParts.dayNumber,
     spanDays,
