@@ -4,14 +4,13 @@ import { EmptyState } from '../Components/EmptyState.jsx'
 import { PageShell } from '../Components/layout/PageShell.jsx'
 import {
   EMPTY_SALES_FORM,
+  FeedbackNotice,
   FormActions,
-  FormNotice,
   InlineConfirm,
   SelectField,
   TextField,
   buildSalesRecordEntity,
   createSalesRecordFormValues,
-  describeStoreError,
   getFieldErrorMessages,
 } from '../features/management/index.js'
 import { useWorkspace } from '../features/workspace/useWorkspace.js'
@@ -114,17 +113,17 @@ export function SalesPage() {
 
       setFeedback({
         type: 'success',
-        message:
+        messageKey:
           form.mode === 'create'
-            ? t('management.common.successCreated')
-            : t('management.common.successUpdated'),
+            ? 'management.common.successCreated'
+            : 'management.common.successUpdated',
       })
       setForm(null)
       setErrors([])
     } catch (error) {
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -135,13 +134,13 @@ export function SalesPage() {
       setPendingDeleteId(null)
       setFeedback({
         type: 'success',
-        message: t('management.common.successDeleted'),
+        messageKey: 'management.common.successDeleted',
       })
     } catch (error) {
       setPendingDeleteId(null)
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -165,7 +164,7 @@ export function SalesPage() {
         ) : null
       }
     >
-      <FormNotice type={feedback?.type}>{feedback?.message}</FormNotice>
+      <FeedbackNotice feedback={feedback} />
 
       {isSeedBusiness && (
         <p className="page-note">{t('management.pageNotes.seedBusiness')}</p>

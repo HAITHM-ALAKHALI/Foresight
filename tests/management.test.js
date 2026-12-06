@@ -14,6 +14,8 @@ import {
   createProductFormValues,
   createSalesRecordFormValues,
 } from '../src/features/management/entityFactory.js'
+import { resolveFeedbackMessage } from '../src/features/management/formErrors.js'
+import { translate } from '../src/i18n/index.js'
 
 const STORAGE_KEY = WORKSPACE_DATA_STORAGE_KEY
 
@@ -591,4 +593,52 @@ test('form value helpers round-trip existing records', () => {
   assert.equal(saleValues.productId, product.id)
   assert.equal(saleValues.periodStart, '2026-01-01')
   assert.equal(saleValues.unitsSold, '40')
+})
+
+function translatorFor(language) {
+  return (key, params, fallback) => translate(language, key, params, fallback)
+}
+
+test('save feedback stays in the language active when it is rendered', () => {
+  const feedback = {
+    type: 'success',
+    messageKey: 'management.common.successUpdated',
+  }
+
+  assert.equal(resolveFeedbackMessage(feedback, translatorFor('en')), 'Changes saved.')
+  assert.equal(
+    resolveFeedbackMessage(feedback, translatorFor('ar')),
+    'تم حفظ التغييرات.',
+  )
+})
+
+test('create, update, and delete success feedback use existing translations', () => {
+  const cases = [
+    ['management.common.successCreated', 'Created successfully.', 'تم الإنشاء بنجاح.'],
+    ['management.common.successUpdated', 'Changes saved.', 'تم حفظ التغييرات.'],
+    ['management.common.successDeleted', 'Deleted successfully.', 'تم الحذف بنجاح.'],
+  ]
+
+  for (const [messageKey, english, arabic] of cases) {
+    const feedback = { type: 'success', messageKey }
+
+    assert.equal(resolveFeedbackMessage(feedback, translatorFor('en')), english)
+    assert.equal(resolveFeedbackMessage(feedback, translatorFor('ar')), arabic)
+  }
+})
+
+test('store error feedback re-resolves instead of storing translated text', () => {
+  const feedback = {
+    type: 'error',
+    error: { code: 'storage_write_failed' },
+  }
+
+  assert.equal(
+    resolveFeedbackMessage(feedback, translatorFor('en')),
+    'Changes could not be saved to local storage.',
+  )
+  assert.equal(
+    resolveFeedbackMessage(feedback, translatorFor('ar')),
+    'تعذّر حفظ التغييرات في التخزين المحلي.',
+  )
 })

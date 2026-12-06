@@ -12,14 +12,13 @@ import { EmptyState } from '../Components/EmptyState.jsx'
 import { PageShell } from '../Components/layout/PageShell.jsx'
 import {
   EMPTY_BUSINESS_FORM,
+  FeedbackNotice,
   FormActions,
-  FormNotice,
   InlineConfirm,
   SelectField,
   TextField,
   buildBusinessEntity,
   createBusinessFormValues,
-  describeStoreError,
   getFieldErrorMessages,
 } from '../features/management/index.js'
 import { localizeBusinessProfile } from '../features/workspace/businessDisplay.js'
@@ -123,17 +122,17 @@ export function BusinessesPage() {
 
       setFeedback({
         type: 'success',
-        message:
+        messageKey:
           form.mode === 'create'
-            ? t('management.common.successCreated')
-            : t('management.common.successUpdated'),
+            ? 'management.common.successCreated'
+            : 'management.common.successUpdated',
       })
       setForm(null)
       setErrors([])
     } catch (error) {
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -144,13 +143,13 @@ export function BusinessesPage() {
       setPendingDeleteId(null)
       setFeedback({
         type: 'success',
-        message: t('management.common.successDeleted'),
+        messageKey: 'management.common.successDeleted',
       })
     } catch (error) {
       setPendingDeleteId(null)
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -189,7 +188,7 @@ export function BusinessesPage() {
         ) : null
       }
     >
-      <FormNotice type={feedback?.type}>{feedback?.message}</FormNotice>
+      <FeedbackNotice feedback={feedback} />
 
       {form && (
         <section

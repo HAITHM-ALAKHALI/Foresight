@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { Box, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Box, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { EmptyState } from '../Components/EmptyState.jsx'
 import { PageShell } from '../Components/layout/PageShell.jsx'
 import {
   EMPTY_PRODUCT_FORM,
+  FeedbackNotice,
   FormActions,
-  FormNotice,
   InlineConfirm,
   TextField,
   buildProductEntity,
   createProductFormValues,
-  describeStoreError,
   getFieldErrorMessages,
 } from '../features/management/index.js'
+import { BusinessPriceSimulator } from '../features/simulation/components/BusinessPriceSimulator.jsx'
 import { useWorkspace } from '../features/workspace/useWorkspace.js'
 import { useLanguage } from '../i18n/useLanguage.js'
 import { formatCurrency } from '../utils/formatCurrency.js'
@@ -22,6 +22,7 @@ export function ProductsPage() {
   const {
     activeBusiness,
     products,
+    salesRecords,
     recordIds,
     actions,
     canManageData,
@@ -31,6 +32,7 @@ export function ProductsPage() {
   const [errors, setErrors] = useState([])
   const [feedback, setFeedback] = useState(null)
   const [pendingDeleteId, setPendingDeleteId] = useState(null)
+  const [simulationSelection, setSimulationSelection] = useState(null)
 
   if (!activeBusiness) {
     return null
@@ -39,6 +41,19 @@ export function ProductsPage() {
   const isSeedBusiness = activeBusiness.isSyntheticDemo === true
   const canEdit = canManageData && !isSeedBusiness
   const currency = activeBusiness.baseCurrency
+  const simulationProductId =
+    simulationSelection?.businessId === activeBusiness.id &&
+    products.some((product) => product.id === simulationSelection.productId)
+      ? simulationSelection.productId
+      : null
+
+  function openSimulation(productId) {
+    setSimulationSelection({ businessId: activeBusiness.id, productId })
+  }
+
+  function closeSimulation() {
+    setSimulationSelection(null)
+  }
 
   function fieldError(field) {
     return getFieldErrorMessages(errors, field, t).join(' ')
@@ -105,17 +120,17 @@ export function ProductsPage() {
 
       setFeedback({
         type: 'success',
-        message:
+        messageKey:
           form.mode === 'create'
-            ? t('management.common.successCreated')
-            : t('management.common.successUpdated'),
+            ? 'management.common.successCreated'
+            : 'management.common.successUpdated',
       })
       setForm(null)
       setErrors([])
     } catch (error) {
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -126,13 +141,13 @@ export function ProductsPage() {
       setPendingDeleteId(null)
       setFeedback({
         type: 'success',
-        message: t('management.common.successDeleted'),
+        messageKey: 'management.common.successDeleted',
       })
     } catch (error) {
       setPendingDeleteId(null)
       setFeedback({
         type: 'error',
-        message: describeStoreError(error, t),
+        error,
       })
     }
   }
@@ -158,7 +173,18 @@ export function ProductsPage() {
         ) : null
       }
     >
-      <FormNotice type={feedback?.type}>{feedback?.message}</FormNotice>
+      <FeedbackNotice feedback={feedback} />
+
+      {simulationProductId && (
+        <BusinessPriceSimulator
+          business={activeBusiness}
+          products={products}
+          salesRecords={salesRecords}
+          selectedProductId={simulationProductId}
+          onSelectProduct={openSimulation}
+          onClose={closeSimulation}
+        />
+      )}
 
       {isSeedBusiness && (
         <p className="page-note">{t('management.pageNotes.seedBusiness')}</p>
@@ -357,6 +383,17 @@ export function ProductsPage() {
                 </div>
 
                 <div className="management-item__actions">
+                  <button
+                    className="button button--ghost button--small"
+                    type="button"
+                    onClick={() => openSimulation(product.id)}
+                    aria-label={t('simulationPanel.actionAria', {
+                      product: productName,
+                    })}
+                    data-action="simulate-price"
+                  >
+                    <SlidersHorizontal size={13} /> {t('simulationPanel.action')}
+                  </button>
                   {canEdit ? (
                     <>
                       <button
