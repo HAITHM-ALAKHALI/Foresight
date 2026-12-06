@@ -11,6 +11,8 @@ let LanguageProvider
 let WorkspaceProvider
 let createWorkspaceStore
 let buildBusinessEntity
+let BusinessPriceSimulator
+let FeedbackNotice
 
 before(async () => {
   vite = await createServer({
@@ -32,6 +34,16 @@ before(async () => {
   buildBusinessEntity = (
     await vite.ssrLoadModule('/src/features/management/entityFactory.js')
   ).buildBusinessEntity
+  BusinessPriceSimulator = (
+    await vite.ssrLoadModule(
+      '/src/features/simulation/components/BusinessPriceSimulator.jsx',
+    )
+  ).BusinessPriceSimulator
+  FeedbackNotice = (
+    await vite.ssrLoadModule(
+      '/src/features/management/FeedbackNotice.jsx',
+    )
+  ).FeedbackNotice
 })
 
 after(async () => {
@@ -55,6 +67,40 @@ function renderRoute(pathname, language = 'en', store = null) {
     ),
   )
 }
+
+function renderElement(element, language = 'en') {
+  return renderToStaticMarkup(
+    React.createElement(
+      LanguageProvider,
+      { initialLanguage: language },
+      element,
+    ),
+  )
+}
+
+const successFeedback = {
+  type: 'success',
+  messageKey: 'management.common.successUpdated',
+}
+
+test('renders management success feedback in English', () => {
+  const markup = renderElement(
+    React.createElement(FeedbackNotice, { feedback: successFeedback }),
+  )
+
+  assert.match(markup, /Changes saved\./)
+  assert.doesNotMatch(markup, /تم حفظ التغييرات/)
+})
+
+test('renders management success feedback in Arabic', () => {
+  const markup = renderElement(
+    React.createElement(FeedbackNotice, { feedback: successFeedback }),
+    'ar',
+  )
+
+  assert.match(markup, /تم حفظ التغييرات\./)
+  assert.doesNotMatch(markup, /Changes saved\./)
+})
 
 function getAnchorTag(markup, navId) {
   const attribute = `data-nav="${navId}"`
@@ -344,6 +390,95 @@ test('renders read-only products for a demo business', () => {
   assert.match(markup, /Woven Market Tote/)
   assert.match(markup, /Read-only demo record/)
   assert.doesNotMatch(markup, /Add product/)
+})
+
+test('renders a simulate price action for business products', () => {
+  const markup = renderRoute('/business/northstar-supply/products')
+
+  assert.match(markup, /data-action="simulate-price"/)
+  assert.match(markup, /Simulate price/)
+  assert.doesNotMatch(markup, /Estimated demand \(Q1\)/)
+})
+
+test('renders the simulate price action in Arabic', () => {
+  const markup = renderRoute('/business/harbor-light-goods/products', 'ar')
+
+  assert.match(markup, /data-action="simulate-price"/)
+  assert.match(markup, /محاكاة السعر/)
+})
+
+const simulationProduct = {
+  id: 'product-simulation',
+  businessId: 'business-simulation',
+  scope: 'business',
+  sku: 'SIM-101',
+  name: { en: 'Speckled Mug', ar: 'كوب منقّط' },
+  category: { en: 'Cups & mugs', ar: 'أكواب وأقداح' },
+  status: 'active',
+  price: { amount: 25, currency: 'EUR' },
+  unitCost: { amount: 10, currency: 'EUR' },
+  suggestedPrice: { amount: 29, currency: 'EUR' },
+  source: { kind: 'manual' },
+}
+
+const simulationSales = [
+  {
+    id: 'sale-simulation-1',
+    businessId: 'business-simulation',
+    productId: 'product-simulation',
+    period: {
+      start: '2024-01-01',
+      end: '2024-03-31',
+      granularity: 'month',
+    },
+    unitsSold: 90,
+    currency: 'EUR',
+    source: { kind: 'manual' },
+  },
+]
+
+function renderBusinessSimulator(salesRecords, language = 'en') {
+  return renderElement(
+    React.createElement(BusinessPriceSimulator, {
+      business: { id: 'business-simulation' },
+      products: [simulationProduct],
+      salesRecords,
+      selectedProductId: 'product-simulation',
+      onSelectProduct: () => {},
+      onClose: () => {},
+    }),
+    language,
+  )
+}
+
+test('renders the business simulator without pre-run results', () => {
+  const markup = renderBusinessSimulator(simulationSales)
+
+  assert.match(markup, /Simulate price for Speckled Mug/)
+  assert.match(markup, /Computed from sales history/)
+  assert.match(markup, /Run simulation/)
+  assert.match(markup, /Results update only when you run/)
+  assert.match(markup, /E = -1\.2/)
+  assert.doesNotMatch(markup, /Estimated demand \(Q1\)/)
+  assert.doesNotMatch(markup, /Coffee Benchmark/)
+})
+
+test('asks for a manual monthly baseline when a product has no sales history', () => {
+  const markup = renderBusinessSimulator([])
+
+  assert.match(markup, /Monthly sales baseline required/)
+  assert.match(markup, /id="business-simulation-monthly-units"/)
+  assert.match(markup, /No sales records exist for this product/)
+  assert.doesNotMatch(markup, /Run simulation/)
+})
+
+test('renders the business simulator in Arabic', () => {
+  const markup = renderBusinessSimulator(simulationSales, 'ar')
+
+  assert.match(markup, /محاكاة السعر لـ كوب منقّط/)
+  assert.match(markup, /تشغيل المحاكاة/)
+  assert.match(markup, /محسوب من سجل المبيعات/)
+  assert.doesNotMatch(markup, /Estimated demand \(Q1\)/)
 })
 
 test('renders every remaining workspace placeholder route on direct navigation', () => {

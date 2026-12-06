@@ -96,3 +96,25 @@ export function describeStoreError(error, t) {
 
   return t('management.errors.unexpected')
 }
+
+/**
+ * Resolves a feedback descriptor at render time so an already-visible notice
+ * follows the active language. Pages must store keys and raw errors, never
+ * pre-translated text, because a string captured in state cannot change when
+ * the user switches languages.
+ */
+export function resolveFeedbackMessage(feedback, t) {
+  if (!feedback) {
+    return null
+  }
+
+  if (typeof feedback.messageKey === 'string' && feedback.messageKey !== '') {
+    return t(feedback.messageKey, feedback.messageParams)
+  }
+
+  if (feedback.error) {
+    return describeStoreError(feedback.error, t)
+  }
+
+  return typeof feedback.message === 'string' ? feedback.message : null
+}

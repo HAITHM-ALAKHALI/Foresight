@@ -18,6 +18,7 @@ export {
   getFieldErrorMessages,
   getFieldLabel,
   groupErrorsByField,
+  resolveFeedbackMessage,
 } from './formErrors.js'
 export {
   FormActions,
@@ -25,4 +26,5 @@ export {
   SelectField,
   TextField,
 } from './FormControls.jsx'
+export { FeedbackNotice } from './FeedbackNotice.jsx'
 export { InlineConfirm } from './InlineConfirm.jsx'

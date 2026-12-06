@@ -73,9 +73,15 @@ export function PricingSimulator({
   storeCurrency = 'USD',
   onSelectProduct,
   onChangeProposedPrice,
+  catalogGroupLabel,
+  sectionId = 'scenarios',
 }) {
   const { t, productText } = useLanguage()
   const [runState, setRunState] = useState(INITIAL_SIMULATION_RUN_STATE)
+
+  if (!selectedProduct) {
+    return null
+  }
 
   const selectedProductName = productText(selectedProduct, 'name')
   const activeCurrency = selectedProduct.currency || storeCurrency
@@ -171,7 +177,7 @@ export function PricingSimulator({
   return (
     <section
       className="simulator-section"
-      id="scenarios"
+      id={sectionId}
       aria-labelledby="simulator-heading"
     >
       <div className="section-heading simulator-section__heading">
@@ -236,7 +242,7 @@ export function PricingSimulator({
               value={selectedProduct.id}
               onChange={handleSelectChange}
             >
-              <optgroup label={t('simulator.catalogGroup')}>
+              <optgroup label={catalogGroupLabel ?? t('simulator.catalogGroup')}>
                 {products.map((item) => (
                   <option key={item.id} value={item.id}>
                     {getOptionLabel(

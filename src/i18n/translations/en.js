@@ -316,6 +316,79 @@ export const en = {
         'Current baseline for {product}: {quantity} units, {revenue} revenue, and {profit} gross profit ({margin} margin).',
     },
   },
+  simulationPanel: {
+    eyebrow: 'BUSINESS PRODUCT PRICING',
+    title: 'Simulate price for {product}',
+    action: 'Simulate price',
+    actionAria: 'Simulate price for {product}',
+    close: 'Close simulation',
+    catalogGroup: 'Products',
+    noProducts: 'Add a product before simulating a price.',
+    required: {
+      product: 'Select a product to simulate.',
+      price:
+        'This product needs a selling price greater than zero before it can be simulated.',
+    },
+    baseline: {
+      title: 'Sales baseline used',
+      sourceLabel: 'Monthly demand source',
+      sources: {
+        computed: 'Computed from sales history',
+        user: 'User-provided estimate',
+        unavailable: 'Not available',
+      },
+      monthlyUnits: 'Monthly units (Q0)',
+      confidenceLabel: 'Baseline confidence',
+      confidenceLevels: {
+        none: 'Not available',
+        low: 'Low',
+        adequate: 'Adequate',
+      },
+      coverage: 'Observed period',
+      coverageValue: '{start} to {end} · {records} record(s) · {months} month(s)',
+      warningTitle: 'Sales-history warnings',
+      affectedRecords: 'Affected records: {count}',
+      returnsNote:
+        'Returned units are stored but are not subtracted from observed units in this version.',
+      disclaimer:
+        'This estimate is a mathematical scenario, not a verified market prediction.',
+    },
+    manual: {
+      title: 'Monthly sales baseline required',
+      body:
+        'No reliable automatic monthly baseline is available for this product. Enter the average monthly units you want to use for this simulation.',
+      label: 'Average monthly units (Q0)',
+      hint:
+        'User-provided estimate. It is used for this session only and is not saved to the product.',
+      placeholder: 'e.g. 120',
+      invalid: 'Enter a valid number greater than zero.',
+    },
+    elasticity: {
+      supplied: 'Product elasticity applied: E = {elasticity}',
+      assumed:
+        'No product elasticity was provided. The default assumption E = {elasticity} is used.',
+    },
+    warnings: {
+      unknown: 'A sales-history data-quality warning was reported.',
+      no_sales_history: 'No sales records exist for this product.',
+      duplicate_period:
+        'Duplicate sales periods were found, so the automatic baseline is unavailable.',
+      overlapping_periods:
+        'Overlapping sales periods were found, so the automatic baseline is unavailable.',
+      period_span_mismatch:
+        'A sales record does not match its declared granularity.',
+      mixed_granularity:
+        'Records with different granularities were combined by their observed duration.',
+      insufficient_history:
+        'The recorded history is too short for an automatic monthly baseline.',
+      limited_history:
+        'The recorded history is limited; treat the estimate with caution.',
+      sparse_history:
+        'Sales records cover only part of the observed period.',
+      zero_observed_demand:
+        'Sales records show zero units; provide a monthly baseline to simulate demand.',
+    },
+  },
   chart: {
     aria: 'Current versus proposed scenario visual comparison',
     eyebrow: 'VISUAL COMPARISON',
