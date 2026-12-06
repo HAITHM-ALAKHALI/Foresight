@@ -66,7 +66,8 @@ test('parses business IDs and sections from workspace URLs', () => {
 })
 
 test('derives the active navigation section from the URL', () => {
-  assert.equal(getActiveSection('/'), 'dashboard')
+  assert.equal(getActiveSection('/'), 'landing')
+  assert.equal(getActiveSection('/dashboard'), 'dashboard')
   assert.equal(getActiveSection('/businesses'), 'businesses')
   assert.equal(getActiveSection('/business/northstar-supply'), 'overview')
   assert.equal(

@@ -2,7 +2,7 @@
 
 > **Document purpose:** the phase-by-phase record of what is implemented, verified, missing, and planned. For product identity, architecture, domain model, and standing decisions, read [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) first.
 >
-> **Verification basis:** every claim below was checked against source on **2026-12-06**, covering the A1 domain layer (commits `85223c4` and `bfdb6c1`) and the completed explicit-run/staleness simulator hardening. Test evidence is from an actual `npm test` run: **194 tests across 16 files, 194 passed, 0 failed**. `npm run lint` is clean, and `npm run build` succeeds (Vite emits a >500 kB chunk-size warning). Historical test results at the time each phase was originally committed are **unknown/not recorded** and are not claimed here.
+> **Verification basis:** every claim below was checked against source on **2026-12-06**, covering the A1 domain layer (commits `85223c4` and `bfdb6c1`), the explicit-run/staleness simulator hardening, and the public landing page. Test evidence is from an actual `npm test` run: **201 tests across 16 files, 201 passed, 0 failed**. `npm run lint` is clean, and `npm run build` succeeds (Vite emits a >500 kB chunk-size warning). Historical test results at the time each phase was originally committed are **unknown/not recorded** and are not claimed here.
 >
 > **Status vocabulary:** ✔ Implemented · ◐ Partially implemented · ◻ Placeholder · ✖ Not implemented · **Unverified** = could not be confirmed from the repository.
 
@@ -15,7 +15,8 @@ FORESIGHT is a client-side React SPA (no backend) with:
 - A validated domain layer (Business, Product, SalesRecord, Scenario) and a versioned simulation-engine contract with one implemented pricing engine.
 - Multi-business workspaces with strict business-scoped data isolation, immutable synthetic demo data, and user-created records persisted to `localStorage`.
 - Manual CRUD for businesses, products, and sales records; a full CSV/XLSX import pipeline with mapping, preview, and atomic commit.
-- A working constant-elasticity pricing simulator **on the root dashboard only** (default seed business), with explicit Run submission and stale-input indication; per-business scenario management is not implemented yet.
+- A public, bilingual landing page at `/` that explains the product and links into the application; the existing workspace dashboard now lives at `/dashboard`.
+- A working constant-elasticity pricing simulator **on the dashboard at `/dashboard` only** (default seed business), with explicit Run submission and stale-input indication; per-business scenario management is not implemented yet.
 - Phase 5A A1 domain groundwork: duration-weighted sales baselines and business-scoped simulator workbench selection, implemented and unit-tested but **not UI-wired**.
 - English/Arabic localization with full RTL support.
 
@@ -47,10 +48,10 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 ### Phase 2 — Routing & Workspace Context — ✔ Implemented
 
 - **Objective:** React Router integration, workspace context, active-business resolution, business switcher, workspace routes/placeholders, not-found handling.
-- **Implemented functionality:** provider stack in `src/main.jsx` (`LanguageProvider > BrowserRouter > WorkspaceProvider`); route table with `/`, `/businesses`, `/business/:businessId` + `products|sales|imports|scenarios|settings` sections and catch-alls (`src/App.jsx`); URL → active-business resolution with not-found state (`src/features/workspace/resolveWorkspace.js`, `workspaceRoutes.js`); section-preserving business switcher (`businessSwitcher.js`) wired into `TopBar`; per-business overview page (`src/pages/BusinessOverviewPage.jsx`); generic + business-scoped not-found pages.
+- **Implemented functionality:** provider stack in `src/main.jsx` (`LanguageProvider > BrowserRouter > WorkspaceProvider`); route table with the public landing page `/`, dashboard `/dashboard`, `/businesses`, `/business/:businessId` + `products|sales|imports|scenarios|settings` sections and catch-alls (`src/App.jsx`); URL → active-business resolution with not-found state (`src/features/workspace/resolveWorkspace.js`, `workspaceRoutes.js`); section-preserving business switcher (`businessSwitcher.js`) wired into `TopBar`; per-business overview page (`src/pages/BusinessOverviewPage.jsx`); generic + business-scoped not-found pages.
 - **Key files:** `src/features/workspace/**`, `src/App.jsx`, `src/pages/*`, `src/Components/layout/{TopBar,Sidebar}.jsx`.
 - **Tests:** `tests/routing.test.js`, `tests/workspace.test.js` (route building/parsing, active section derivation, not-found resolution, switch targets) — passing.
-- **Known limitations:** root `/` always resolves to the default seed business; the dashboard/simulator was not generalized to arbitrary businesses (deferred to Phase 5A).
+- **Known limitations:** the dashboard at `/dashboard` always resolves to the default seed business; the dashboard/simulator was not generalized to arbitrary businesses (deferred to Phase 5A).
 - **Status:** ✔ Implemented.
 
 ### Phase 3 — Centralized Data Access & Multi-Business — ✔ Implemented
@@ -89,6 +90,16 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - **Known limitations:** imported records are stamped `source.kind: 'manual'` (csv/excel provenance declared in the model but not written — §E-4); import history is session-only (not persisted).
 - **Status:** ✔ Implemented.
 
+### Public Landing Page — ✔ Implemented *(separate UI task, before Phase 5A A2)*
+
+- **Objective:** give first-time visitors a product landing page at `/` and move the existing workspace dashboard to `/dashboard` without changing dashboard behavior.
+- **Implemented functionality:** standalone landing page with hero, implemented-capability feature grid, five-step workflow, assumptions/limitations callout, closing CTA, and footer; all content is translated in English and Arabic; the page reuses the language switcher and sits outside the sidebar/top-bar workspace shell. Primary and footer CTAs link to `/dashboard` (`src/pages/LandingPage.jsx`, `src/App.jsx`).
+- **Routing:** `/` → landing page; `/dashboard` → existing dashboard; business routes unchanged. Dashboard and brand navigation now target `/dashboard` (`workspaceRoutes.js`, `Sidebar.jsx`, `Brand.jsx`, `NotFoundPage.jsx`).
+- **Key files:** `src/pages/LandingPage.jsx`, `src/App.jsx`, `src/features/workspace/workspaceRoutes.js`, `src/i18n/translations/{en,ar}.js`, `src/index.css`.
+- **Tests:** `tests/routing.test.js` covers landing at `/`, dashboard at `/dashboard`, CTA targets, Arabic landing content, and existing business routes; `tests/workspace.test.js` covers the new active-section mapping.
+- **Known limitations:** the landing page is informational only; it does not imply that planned engines, saved scenarios, AI, or cloud features exist. A2 remains unimplemented.
+- **Status:** ✔ Implemented.
+
 ### Phase 5A — Per-business pricing simulation — ◐ Partially implemented (A1 complete; A2+ not started)
 
 - **A1 — Sales baseline & simulation workbench selection — ✔ COMPLETE (domain layer only).** Commits `85223c4` (modules + tests) and `bfdb6c1` (validation refinements).
@@ -106,9 +117,10 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 ## C. Current Implemented Features
 
 **Fully implemented ✔**
+- Public landing page at `/` with localized hero, implemented-feature overview, workflow, assumptions/limitations, CTAs, and footer; the workspace dashboard is served at `/dashboard`.
 - Domain entities + validation (Business, Product, SalesRecord, Scenario) and dataset integrity checks.
 - Simulation contract + constant-elasticity pricing engine (formula `Q1 = Q0 × (P1/P0)^E`), with reference Coffee benchmark (1,000 → 1,200 YER, E = −1.2).
-- Pricing simulator UI: product/benchmark selection, presets, comparison table, CSS comparison chart, explicit assumptions panel; results recalculate only on explicit **Run simulation**, with a stale-input notice — on the root dashboard.
+- Pricing simulator UI: product/benchmark selection, presets, comparison table, CSS comparison chart, explicit assumptions panel; results recalculate only on explicit **Run simulation**, with a stale-input notice — on the dashboard at `/dashboard`.
 - Explicit simulation run state: the last successful result keeps a frozen snapshot of all six effective inputs (product ID, current price, unit cost, current quantity, effective elasticity, proposed price) and is marked stale when any changes — `src/features/simulation/domain/simulationRun.js`.
 - Multi-business workspaces: create/switch/overview; strict per-business scoping; demo businesses readable but immutable.
 - Manual CRUD (business / product / sales record) with validation feedback, deletion safeguards, currency lock, AR/EN messages, inline confirmation.
@@ -116,7 +128,7 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - Local persistence with schema versioning, corruption/incompatibility locking, and confirmed reset.
 - Localization EN/AR with RTL/LTR direction, pre-paint direction bootstrap, RTL-aware numerals/icons.
 - Phase 5A A1 domain modules: duration-weighted sales baselines and business-scoped simulator workbench selection (unit-tested; **not UI-wired**).
-- Automated test suite: 16 files, 194 tests, all passing (2026-12-06); ESLint clean; production build succeeds (chunk-size warning).
+- Automated test suite: 16 files, 201 tests, all passing (2026-12-06); ESLint clean; production build succeeds (chunk-size warning).
 
 **Partially implemented ◐**
 - **Per-business simulation (Phase 5A):** A1 domain modules exist and are tested, but no UI imports them; only the root-dashboard simulator is reachable, and it uses raw summed units rather than the new baseline.
@@ -129,7 +141,7 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - `/business/:businessId/settings` — "Coming soon" page.
 
 **Not implemented ✖**
-- Simulator/scenario access for user-created businesses (dashboard `/` is fixed to the default seed business).
+- Simulator/scenario access for user-created businesses (the `/dashboard` workspace is fixed to the default seed business).
 - Saved scenarios, immutable result snapshots (`ScenarioRun` does not exist), multi-scenario comparison.
 - Inventory / Marketing / Staffing / Expansion / Financial decision engines.
 - AI assistance; backend, authentication, cloud persistence, monitoring.
@@ -158,7 +170,7 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 
 Confirmed by inspection (no speculative entries):
 
-1. **Simulator reachability (product-critical).** The pricing simulator exists only on `/`, which always resolves to the default seed business; user-created businesses cannot simulate (see §C). Phase 5A A1 added the baseline/selection domain modules, but no UI imports them.
+1. **Simulator reachability (product-critical).** The pricing simulator exists only on `/dashboard` (reached from the public landing page at `/`), which always resolves to the default seed business; user-created businesses cannot simulate (see §C). Phase 5A A1 added the baseline/selection domain modules, but no UI imports them.
 2. **Engine layer bypass.** Production UI calls `src/features/simulation/domain/simulatePriceChange.js` directly; `runSimulationEngine` and the contract are exercised only by tests, so engine identity/versioning is not yet used in-app. Also a layering inversion: `src/engines/` imports from `src/features/` and the calculation module imports from `src/data/reference/`.
 3. **Seed-only singletons exported.** `src/data/repositories/dataRepository.js` and `src/features/workspace/businessRegistry.js` expose static seed-only snapshots (used as default parameters/tests). Importing them in future UI code would silently hide user data — new code must use the workspace store.
 4. **Import provenance loss.** `importRecords` stamps `source: { kind: 'manual' }` on everything (`src/data/store/createWorkspaceStore.js`), despite `csv`/`excel` kinds being modeled.
@@ -170,7 +182,7 @@ Confirmed by inspection (no speculative entries):
 10. **Import history is session-only** (component state in `ImportsPage.jsx`, last 5 entries, lost on reload).
 11. **Baseline is not wired into the dashboard.** `toDashboardProducts.js` sets `monthlySales` to the raw summed `unitsSold`, while A1 normalizes by observed duration. Until A2, the live simulator ignores coverage, confidence, overlaps, and manual baselines.
 12. **Not-found workspaces still expose global metadata.** `resolveWorkspace` returns `businesses` and `defaultBusiness` even when `isNotFound` is true; scoped products/sales are empty and `summary` is `null`, and `App.jsx` renders `BusinessNotFoundPage`, so the fallback is not displayed. Consumers of `useWorkspace()` can still read it — keep route-level guards.
-13. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 516 kB, ≈ 150 kB gzip). No code-splitting has been applied.
+13. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 537 kB, ≈ 156 kB gzip). No code-splitting has been applied.
 
 ---
 

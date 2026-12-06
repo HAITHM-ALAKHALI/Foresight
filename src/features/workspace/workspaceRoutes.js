@@ -1,5 +1,6 @@
 import { matchPath } from 'react-router-dom'
 
+export const DASHBOARD_PATH = '/dashboard'
 export const BUSINESSES_PATH = '/businesses'
 export const BUSINESS_ROUTE_PATTERN = '/business/:businessId/*'
 
@@ -45,8 +46,12 @@ export function parseWorkspaceLocation(pathname) {
 }
 
 export function getActiveSection(pathname) {
-  if (pathname === '/') {
+  if (pathname === DASHBOARD_PATH) {
     return 'dashboard'
+  }
+
+  if (pathname === '/') {
+    return 'landing'
   }
 
   if (pathname === BUSINESSES_PATH) {

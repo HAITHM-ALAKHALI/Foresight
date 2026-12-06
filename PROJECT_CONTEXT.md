@@ -2,14 +2,14 @@
 
 > **Document purpose:** the long-term reference for FORESIGHT's product identity, architecture, domain model, and standing engineering decisions. Update it when architecture, core models, technology choices, or product vision materially change. Do not use it as a chronological development log — phase-by-phase progress lives in [`IMPLEMENTATION_STATUS.md`](./IMPLEMENTATION_STATUS.md).
 >
-> **Last verified against source:** 2026-12-06 (A1 domain layer at commits `85223c4` and `bfdb6c1`, plus the completed explicit-run/staleness simulator hardening; 194/194 automated tests passing across 16 files, ESLint clean, production build succeeding with a chunk-size warning).
+> **Last verified against source:** 2026-12-06 (A1 domain layer at commits `85223c4` and `bfdb6c1`, the explicit-run/staleness simulator hardening, and the public landing page; 201/201 automated tests passing across 16 files, ESLint clean, production build succeeding with a chunk-size warning).
 
 ---
 
 ## A. Project Overview
 
 - **Project name:** FORESIGHT
-- **Product identity:** Business Decision Simulation Platform
+- **Product identity:** Business Decision Support Platform
 - **Tagline:** *"See the impact before you decide."*
 
 FORESIGHT helps independent small-business owners evaluate hypothetical business decisions against their own catalog and sales data **before** applying them in the real world. It answers questions of the form: *"If I change X, what is the estimated impact on demand, revenue, and profit — and under which assumptions?"*
@@ -21,7 +21,7 @@ FORESIGHT helps independent small-business owners evaluate hypothetical business
 **Main product value.**
 
 1. A clean, business-scoped view of the user's products and sales data.
-2. One or more **decision simulation modules** (pricing today; more planned) that convert a hypothetical decision into estimated, side-by-side outcomes.
+2. One or more **decision support tools** (pricing simulation is the first available; more planned) that convert a hypothetical decision into estimated, side-by-side outcomes.
 3. Honest visibility into the assumptions and limitations behind every estimate.
 
 FORESIGHT is **not** a pricing calculator. Pricing is simply the first implemented decision module on a platform intended to cover many decision types (see §C).
@@ -49,7 +49,7 @@ Business owners should be able to evaluate hypothetical decisions before impleme
 
 | Category | Status | Evidence |
 |---|---|---|
-| **Pricing** (constant-elasticity demand model) | **Implemented** (root dashboard only; results update only on explicit Run) | `src/features/simulation/`, `src/engines/pricingConstantElasticity/` |
+| **Pricing** (constant-elasticity demand model) | **Implemented** (dashboard at `/dashboard` only; results update only on explicit Run) | `src/features/simulation/`, `src/engines/pricingConstantElasticity/` |
 | Scenario persistence & comparison (save/load/compare simulations per business) | **Planned — not started** | `src/domain/entities/scenario.js` defines the `Scenario` entity and validation only; it has no repository collection, no persistence path, and no UI. `ScenarioRun` (immutable saved result snapshots) does **not exist** anywhere in the codebase — planned. |
 | Inventory | Planned — not started | No code |
 | Marketing | Planned — not started | No code |
@@ -59,7 +59,7 @@ Business owners should be able to evaluate hypothetical decisions before impleme
 
 The business workspace already reserves a `scenarios` section per business (`src/features/workspace/workspaceRoutes.js`), currently rendered as a "Coming soon" placeholder (`src/pages/WorkspacePlaceholderPage.jsx`).
 
-**Phase 5A A1 (domain only):** `src/features/simulation/domain/salesBaseline.js` and `simulationSelection.js` add duration-weighted sales baselines and business-scoped simulator workbench selection. They are implemented and unit-tested but **not imported by any UI**, so the only reachable simulator remains the root dashboard (see §H and §K).
+**Phase 5A A1 (domain only):** `src/features/simulation/domain/salesBaseline.js` and `simulationSelection.js` add duration-weighted sales baselines and business-scoped simulator workbench selection. They are implemented and unit-tested but **not imported by any UI**, so the only reachable simulator remains the dashboard at `/dashboard`, opened from the public landing page at `/` (see §H and §K).
 
 ---
 
@@ -247,7 +247,7 @@ Q1 = Q0 × (P1 / P0)^E
 
 ### Current simulator data path (UI)
 
-`DashboardPage` reads the active workspace (at `/`, the default seed business) and maps products with `toDashboardProducts` (`src/features/dashboard/domain/toDashboardProducts.js`), which sets `monthlySales` to the **raw sum of `unitsSold`** across the business's records — not the duration-weighted baseline above. `PricingSimulator` keeps editable inputs separate from the last executed run in `simulationRun.js`: only form submission calls `runSimulation` → `evaluatePriceSimulation` → `simulatePriceChange`, and a successful run stores a frozen snapshot of all six effective inputs (product ID, current price, unit cost, current quantity, effective elasticity, proposed price). Editing inputs never recalculates; a result is shown only for its product and is marked stale when any of the six inputs differs from the snapshot. The A1 path (`buildSimulationWorkbench` → `resolveSimulationProduct` → `simulatePriceChange`) exists only in the domain layer and its tests.
+`DashboardPage` reads the active workspace (at `/dashboard`, the default seed business) and maps products with `toDashboardProducts` (`src/features/dashboard/domain/toDashboardProducts.js`), which sets `monthlySales` to the **raw sum of `unitsSold`** across the business's records — not the duration-weighted baseline above. `PricingSimulator` keeps editable inputs separate from the last executed run in `simulationRun.js`: only form submission calls `runSimulation` → `evaluatePriceSimulation` → `simulatePriceChange`, and a successful run stores a frozen snapshot of all six effective inputs (product ID, current price, unit cost, current quantity, effective elasticity, proposed price). Editing inputs never recalculates; a result is shown only for its product and is marked stale when any of the six inputs differs from the snapshot. The A1 path (`buildSimulationWorkbench` → `resolveSimulationProduct` → `simulatePriceChange`) exists only in the domain layer and its tests.
 
 ### Engine contract and wrapper
 
@@ -263,8 +263,9 @@ Coffee, 1,000 → 1,200 YER, E = −1.2, unit cost 600, 50 units/month (`src/dat
 ## I. Localization and UI
 
 - **Languages:** English (`en`, default) and Arabic (`ar`). `SUPPORTED_LOCALES` in `src/domain/constants.js`.
+- **Public entry points:** `/` renders the standalone, localized landing page (`src/pages/LandingPage.jsx`) outside the workspace shell; `/dashboard` renders the existing dashboard with the sidebar and top bar.
 - **Direction:** Arabic renders RTL, English LTR. The direction is applied to `<html>` **before first paint** by an inline script in `index.html` (reads `foresight.language` from storage) and kept in sync by `src/i18n/LanguageProvider.jsx`. RTL-aware components use `bdi`/`dir="ltr"` wrappers for numerals and formulas, and logical `directional-icon` classes for mirroring arrows.
-- **Translation architecture:** hand-rolled. `src/i18n/index.js` provides `translate(language, key, params, fallback)` — dotted-key dictionary lookup with English fallback, `{token}` interpolation, and caller-supplied fallback. Dictionaries: `src/i18n/translations/en.js` and `ar.js` (mirror-structured, ~690 lines each). A hook (`useLanguage`) exposes `t`, `productText`, `language`, `direction`, `setLanguage`.
+- **Translation architecture:** hand-rolled. `src/i18n/index.js` provides `translate(language, key, params, fallback)` — dotted-key dictionary lookup with English fallback, `{token}` interpolation, and caller-supplied fallback. Dictionaries: `src/i18n/translations/en.js` and `ar.js` (mirror-structured). A hook (`useLanguage`) exposes `t`, `productText`, `language`, `direction`, `setLanguage`.
 - **Entity-name localization:** demo entities get dictionary translations via `products.<id>.name/category` and `businessDisplay.<id>.*` keys; user-created entities fall back to their stored English text (or Arabic text when provided on the entity itself, e.g. synthetic demo products).
 - **UI conventions:** plain CSS with BEM-ish naming (`src/index.css`); consistent page chrome via `PageShell` + `TopBar` + `Sidebar`; inline validation messages tied to stable error codes (`src/features/management/formErrors.js`) so the same failure reads correctly in both languages; destructive actions always use `InlineConfirm`; accessible controls (aria labels, `role="alert"`/`"status"`, keyboard-reachable forms).
 
@@ -288,20 +289,20 @@ Coffee, 1,000 → 1,200 YER, E = −1.2, unit cost 600, 50 units/month (`src/dat
 
 ## K. Current Limitations (confirmed by inspection)
 
-1. **The pricing simulator is only reachable on the root dashboard (`/`), which always resolves to the default seed business (Northstar Supply).** User-created businesses have products/sales/imports sections but their `scenarios` section is a placeholder — i.e., a real owner cannot yet run simulations on their own data. Phase 5A A1 added the sales-baseline and workbench-selection domain modules, but they are not imported by the UI. This remains the principal product gap (Phase 5A A2).
+1. **The pricing simulator is only reachable on the dashboard (`/dashboard`), reached from the public landing page (`/`), which always resolves to the default seed business (Northstar Supply).** User-created businesses have products/sales/imports sections but their `scenarios` section is a placeholder — i.e., a real owner cannot yet run simulations on their own data. Phase 5A A1 added the sales-baseline and workbench-selection domain modules, but they are not imported by the UI. This remains the principal product gap (Phase 5A A2).
 2. **No scenario persistence.** The `Scenario` entity exists but nothing saves, lists, or compares scenarios yet; `ScenarioRun` does not exist.
 3. **Engine layer not wired into the UI** — production code bypasses `runSimulationEngine`; the contract is test-only today.
 4. **Import provenance is lost:** imported records are stamped `source.kind: 'manual'` despite the model declaring `csv`/`excel` kinds.
 5. **No data export or backup.** Recovery from a corrupt store is a full reset (data loss). Nothing leaves the device, by design, but that also means nothing is recoverable.
 6. **No multi-tab synchronization.** Two tabs on the same profile will last-write-win silently.
 7. **Formatting is locale-hardcoded** to `en-US` number formatting even in Arabic RTL mode (Western digits/decimal separators), and a few currency-specific heuristics (e.g. YER rounding) live in UI components rather than shared formatters.
-8. **Testing is mostly logic-only.** 194 node tests pass across 16 files (`tests/`); `routing.test.js` performs server-side static rendering of routes through Vite SSR, but there are no interactive component or end-to-end tests, and no CI.
+8. **Testing is mostly logic-only.** 201 node tests pass across 16 files (`tests/`); `routing.test.js` performs server-side static rendering of routes through Vite SSR, but there are no interactive component or end-to-end tests, and no CI.
 9. **Dependency hygiene:** many declared packages are unused (see §D), including a full UI-kit and backend stack — install weight, audit surface, and confusion risk.
 10. **Dead template files** remain: `src/main.tsx`, `src/App.tsx` (the only TypeScript in `src/`), `src/App.css` (empty), and the only import of Bootstrap CSS (inside the unused `main.tsx`). The real entry is `src/main.jsx`.
 11. `src/data/store.js` and the `businessRegistry`/seed-only `dataRepository` singletons (`src/features/workspace/businessRegistry.js`, `src/data/repositories/dataRepository.js`) expose static seed-only snapshots; live data must always come from the workspace store. New code must not import the seed-only snapshots.
 12. **Phase 5A A1 is not UI-wired.** `salesBaseline.js` and `simulationSelection.js` are imported only by their tests; the dashboard still computes `monthlySales` as the raw summed `unitsSold` (`toDashboardProducts.js`), so coverage, confidence, overlap, and manual-baseline rules do not affect the live simulator.
 13. **Not-found workspaces still expose global metadata.** `resolveWorkspace` returns `businesses` and `defaultBusiness` even when `isNotFound` is true (scoped products/sales are empty and `summary` is `null`). `App.jsx` renders `BusinessNotFoundPage` instead of workspace routes, so the fallback is not displayed, but consumers of `useWorkspace()` can still read it. Keep route-level guards in place.
-14. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 516 kB, ≈ 150 kB gzip). No code-splitting has been applied.
+14. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 537 kB, ≈ 156 kB gzip). No code-splitting has been applied.
 
 ---
 

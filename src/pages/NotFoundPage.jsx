@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
 import { PageShell } from '../Components/layout/PageShell.jsx'
-import { BUSINESSES_PATH } from '../features/workspace/workspaceRoutes.js'
+import {
+  BUSINESSES_PATH,
+  DASHBOARD_PATH,
+} from '../features/workspace/workspaceRoutes.js'
 import { useLanguage } from '../i18n/useLanguage.js'
 
 export function NotFoundPage() {
@@ -14,7 +17,7 @@ export function NotFoundPage() {
       description={t('notFound.body')}
       actions={
         <>
-          <Link className="button button--primary" to="/">
+          <Link className="button button--primary" to={DASHBOARD_PATH}>
             {t('notFound.backHome')}
           </Link>
           <Link className="button button--ghost" to={BUSINESSES_PATH}>
@@ -37,7 +40,7 @@ export function BusinessNotFoundPage({ businessId }) {
       description={t('notFound.businessBody')}
       actions={
         <>
-          <Link className="button button--primary" to="/">
+          <Link className="button button--primary" to={DASHBOARD_PATH}>
             {t('notFound.backHome')}
           </Link>
           <Link className="button button--ghost" to={BUSINESSES_PATH}>

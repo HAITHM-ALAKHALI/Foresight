@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { Sidebar } from './Components/layout/Sidebar.jsx'
 import { DataStatusBanner } from './Components/layout/DataStatusBanner.jsx'
 import { TopBar } from './Components/layout/TopBar.jsx'
@@ -8,6 +8,7 @@ import { BusinessOverviewPage } from './pages/BusinessOverviewPage.jsx'
 import { BusinessesPage } from './pages/BusinessesPage.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
 import { ImportsPage } from './pages/ImportsPage.jsx'
+import { LandingPage } from './pages/LandingPage.jsx'
 import {
   BusinessNotFoundPage,
   NotFoundPage,
@@ -18,7 +19,12 @@ import { WorkspacePlaceholderPage } from './pages/WorkspacePlaceholderPage.jsx'
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const { pathname } = useLocation()
   const { isNotFound, routeBusinessId } = useWorkspace()
+
+  if (pathname === '/') {
+    return <LandingPage />
+  }
 
   return (
     <div className="app-shell">
@@ -36,7 +42,7 @@ function App() {
           <BusinessNotFoundPage businessId={routeBusinessId} />
         ) : (
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
             <Route path="businesses" element={<BusinessesPage />} />
             <Route
               path="business/:businessId"

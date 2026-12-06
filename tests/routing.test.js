@@ -68,8 +68,22 @@ function getAnchorTag(markup, navId) {
   return markup.slice(tagStart, tagEnd + 1)
 }
 
-test('renders the existing dashboard at the root route', () => {
+test('renders the public landing page at the root route', () => {
   const markup = renderRoute('/')
+
+  assert.match(markup, /data-page="landing"/)
+  assert.match(markup, /business decision support platform/i)
+  assert.match(markup, /See the impact before you decide/)
+  assert.match(markup, /Pricing decision simulation/)
+  assert.match(markup, /first available decision tool/i)
+  assert.doesNotMatch(markup, /monthly sales baseline/i)
+  assert.match(markup, /href="\/dashboard"/)
+  assert.doesNotMatch(markup, /data-page="dashboard"/)
+  assert.doesNotMatch(markup, /data-nav="dashboard"/)
+})
+
+test('renders the existing dashboard at /dashboard', () => {
+  const markup = renderRoute('/dashboard')
 
   assert.match(markup, /data-page="dashboard"/)
   assert.match(markup, /Northstar Supply/)
@@ -79,8 +93,51 @@ test('renders the existing dashboard at the root route', () => {
   assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
 })
 
+test('primary calls to action point visitors to the dashboard', () => {
+  const markup = renderRoute('/')
+
+  assert.match(markup, />Open dashboard</)
+  assert.match(markup, /href="\/dashboard"/)
+  assert.match(markup, /href="#landing-features"/)
+  assert.equal((markup.match(/href="\/dashboard"/g) ?? []).length >= 3, true)
+})
+
+test('renders the landing page in Arabic', () => {
+  const markup = renderRoute('/', 'ar')
+
+  assert.match(markup, /data-page="landing"/)
+  assert.match(markup, /منصة دعم قرارات الأعمال/)
+  assert.match(markup, /اعرف الأثر قبل أن تتخذ القرار/)
+  assert.match(markup, /فتح لوحة التحكم/)
+  assert.doesNotMatch(markup, /خط الأساس الشهري/)
+  assert.match(markup, /href="\/dashboard"/)
+  assert.doesNotMatch(markup, /See the impact before you decide/)
+})
+
+test('keeps the existing business routes available', () => {
+  const routes = [
+    '/businesses',
+    '/business/northstar-supply',
+    '/business/northstar-supply/products',
+    '/business/northstar-supply/sales',
+    '/business/northstar-supply/imports',
+    '/business/northstar-supply/scenarios',
+    '/business/northstar-supply/settings',
+  ]
+
+  for (const pathname of routes) {
+    const markup = renderRoute(pathname)
+    assert.match(
+      markup,
+      /data-page="(businesses|business-overview|products|sales|imports|scenarios|settings)"/,
+      `expected ${pathname} to render a workspace page`,
+    )
+    assert.doesNotMatch(markup, /data-page="landing"/)
+  }
+})
+
 test('renders explicit run controls and no pre-run simulation results', () => {
-  const markup = renderRoute('/', 'en')
+  const markup = renderRoute('/dashboard', 'en')
 
   assert.match(markup, /Run the simulation to compare scenarios/)
   assert.match(markup, /Results update only when you run/)
@@ -91,7 +148,7 @@ test('renders explicit run controls and no pre-run simulation results', () => {
 })
 
 test('uses real workspace routes in the sidebar', () => {
-  const markup = renderRoute('/')
+  const markup = renderRoute('/dashboard')
 
   assert.match(markup, /href="\/businesses"/)
   assert.match(
@@ -108,6 +165,32 @@ test('uses real workspace routes in the sidebar', () => {
     /href="\/business\/northstar-supply\/settings"/,
   )
   assert.doesNotMatch(markup, /href="#dashboard"/)
+})
+
+test('navigates home from the sidebar brand and Home item', () => {
+  const markup = renderRoute('/dashboard')
+
+  assert.match(markup, /<a class="brand"[^>]*href="\/"/)
+  assert.match(getAnchorTag(markup, 'home'), /href="\/"/)
+  assert.doesNotMatch(getAnchorTag(markup, 'home'), /aria-current="page"/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /href="\/dashboard"/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
+})
+
+test('keeps the Home item linked to the landing page from business routes', () => {
+  const markup = renderRoute('/business/northstar-supply')
+
+  assert.match(getAnchorTag(markup, 'home'), /href="\/"/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /href="\/business\/northstar-supply"/)
+})
+
+test('renders the Home navigation in Arabic', () => {
+  const markup = renderRoute('/dashboard', 'ar')
+
+  assert.match(markup, /<a class="brand"[^>]*href="\/"/)
+  assert.match(getAnchorTag(markup, 'home'), /href="\/"/)
+  assert.match(markup, /<span>الرئيسية<\/span>/)
+  assert.match(getAnchorTag(markup, 'dashboard'), /href="\/dashboard"/)
 })
 
 test('renders every repository business in the business list', () => {
@@ -306,10 +389,11 @@ test('renders a not-found page for unknown routes', () => {
   assert.match(markup, /data-page="not-found"/)
   assert.match(markup, /Page not found/)
   assert.match(markup, /Back to dashboard/)
+  assert.match(markup, /href="\/dashboard"/)
 })
 
 test('renders the business switcher with currently available businesses', () => {
-  const markup = renderRoute('/')
+  const markup = renderRoute('/dashboard')
   const switcherStart = markup.indexOf('data-business-switcher')
   const switcherEnd = markup.indexOf('</select>', switcherStart)
   const switcher = markup.slice(switcherStart, switcherEnd)

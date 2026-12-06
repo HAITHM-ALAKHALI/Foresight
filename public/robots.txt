@@ -1,0 +1,3 @@
+# FORESIGHT is a client-side application. Its public landing page is indexable.
+User-agent: *
+Allow: /

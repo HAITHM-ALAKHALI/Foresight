@@ -1,8 +1,144 @@
 export const en = {
   meta: {
-    title: 'FORESIGHT — Retail Dashboard',
+    title: 'FORESIGHT — Business Decision Support Platform',
     description:
-      'FORESIGHT helps independent retailers get a clearer view of their products and business decisions.',
+      'FORESIGHT is a business decision support platform for independent retailers. Pricing simulation is the first available decision tool: compare estimated outcomes and review the assumptions before acting.',
+  },
+  landing: {
+    brand: 'FORESIGHT',
+    brandAria: 'FORESIGHT home',
+    skipToContent: 'Skip to main content',
+    nav: {
+      label: 'Landing page',
+      features: 'Features',
+      howItWorks: 'How it works',
+      dashboard: 'Open dashboard',
+    },
+    hero: {
+      eyebrow: 'BUSINESS DECISION SUPPORT FOR INDEPENDENT RETAIL',
+      title: 'See the impact before you decide.',
+      description:
+        'FORESIGHT is a business decision support platform for independent retailers. Pricing simulation is the first available decision tool: test a proposed selling price, run the estimate explicitly, and review the assumptions before you make the change in your shop.',
+      primaryCta: 'Open dashboard',
+      secondaryCta: 'Explore features',
+      note: 'No account required · Data stays in this browser',
+      visualLabel: 'Illustrative preview of the pricing decision tool',
+      scenario: {
+        eyebrow: 'PRICING SCENARIO',
+        status: 'EXPLICIT RUN',
+        baseline: 'Current baseline',
+        currentPrice: 'Current price',
+        proposedPrice: 'Proposed price',
+        formula: 'Q1 = Q0 × (P1 / P0)^E',
+        elasticity: 'Assumed elasticity E = −1.2',
+        metrics: {
+          demand: 'Estimated demand',
+          revenue: 'Estimated revenue',
+          profit: 'Gross profit',
+        },
+        estimate: 'Conditional estimate',
+        caption: 'Results appear only after you run the simulation.',
+        illustrative: 'Illustrative preview — not a live result',
+      },
+    },
+    proof: {
+      label: 'Built for practical decisions',
+      local: 'Client-side workspace',
+      bilingual: 'English and Arabic',
+      import: 'CSV and XLSX import',
+      explicit: 'Explicit run only',
+    },
+    features: {
+      eyebrow: 'FIRST AVAILABLE DECISION TOOL',
+      title: 'Pricing simulation, available today.',
+      description:
+        'FORESIGHT is a business decision support platform. The capabilities below are implemented today for pricing decisions; additional decision tools are planned and are not yet available.',
+      items: {
+        pricing: {
+          title: 'Pricing decision simulation',
+          description:
+            'Test a proposed selling price against the sales figures you provide and compare estimated demand, revenue, cost, and gross profit.',
+        },
+        baseline: {
+          title: 'Sales data and product records',
+          description:
+            'Record products and sales, then review the sales figures that feed the pricing tool. Multi-period records are summed for the estimate, so treat the displayed baseline as an input assumption—not a verified monthly average.',
+        },
+        import: {
+          title: 'CSV and XLSX import',
+          description:
+            'Bring product and sales records in from CSV or XLSX files with mapping, validation, and a preview before committing.',
+        },
+        workspaces: {
+          title: 'Multiple business workspaces',
+          description:
+            'Create and switch between separate businesses while the built-in demo businesses remain available for exploration.',
+        },
+        transparency: {
+          title: 'Transparent assumptions',
+          description:
+            'Review the elasticity assumption, pricing formula, modelled factors, and known limitations beside every result.',
+        },
+        local: {
+          title: 'Local and client-side',
+          description:
+            'Workspace data is stored in this browser. The app has no backend, and simulations run locally after the page loads.',
+        },
+      },
+    },
+    how: {
+      eyebrow: 'HOW IT WORKS',
+      title: 'From records to a reviewed estimate.',
+      description:
+        'The pricing tool keeps the decision steps visible, so you can see what the estimate is based on before you act.',
+      steps: {
+        organize: {
+          title: 'Organize business and product data',
+          description:
+            'Create a business workspace and add products with their current price and unit cost.',
+        },
+        import: {
+          title: 'Import or provide sales records',
+          description:
+            'Enter sales manually or import CSV/XLSX records so each product has sales figures for the estimate.',
+        },
+        configure: {
+          title: 'Configure a pricing scenario',
+          description:
+            'Choose a product and enter the proposed selling price. Adjust the assumed elasticity when your data supports it.',
+        },
+        run: {
+          title: 'Run the simulation explicitly',
+          description:
+            'Results appear only when you press Run simulation. Editing inputs does not recalculate behind the scenes.',
+        },
+        review: {
+          title: 'Review estimates and limitations',
+          description:
+            'Compare current and proposed outcomes, then read the assumptions and limitations before changing prices.',
+        },
+      },
+      caveat: {
+        title: 'Estimates, not guarantees',
+        body: 'Simulation output is a conditional estimate driven by the assumption you provide, especially price elasticity. FORESIGHT does not model competitor responses, seasonality, promotions, income shifts, or inventory constraints.',
+      },
+    },
+    finalCta: {
+      eyebrow: 'READY TO EXPLORE',
+      title: 'Open the FORESIGHT dashboard.',
+      description:
+        'Try the first available decision tool—pricing simulation—with the built-in demo businesses, or create a workspace for your own products and sales records.',
+      primary: 'Open dashboard',
+      secondary: 'Review features',
+    },
+    footer: {
+      tagline: 'Business decision support for independent retailers. Pricing simulation is the first available tool.',
+      navLabel: 'Footer navigation',
+      features: 'Features',
+      howItWorks: 'How it works',
+      dashboard: 'Dashboard',
+      note: 'FORESIGHT is a local, client-side preview. Simulation results are conditional estimates, not guaranteed outcomes.',
+    },
   },
   brand: {
     ariaLabel: 'FORESIGHT dashboard',
@@ -24,6 +160,7 @@ export const en = {
   },
   nav: {
     workspace: 'WORKSPACE',
+    home: 'Home',
     dashboard: 'Dashboard',
     businesses: 'Businesses',
     products: 'Products',

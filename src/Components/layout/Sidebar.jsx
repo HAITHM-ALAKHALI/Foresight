@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleHelp,
   FileUp,
+  Home,
   Menu,
   ReceiptText,
   Settings2,
@@ -15,6 +16,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useWorkspace } from '../../features/workspace/useWorkspace.js'
 import {
   BUSINESSES_PATH,
+  DASHBOARD_PATH,
   businessPath,
   getActiveSection,
 } from '../../features/workspace/workspaceRoutes.js'
@@ -22,6 +24,7 @@ import { useLanguage } from '../../i18n/useLanguage.js'
 import { Brand } from '../Brand'
 
 const navigation = [
+  { id: 'home', icon: Home },
   { id: 'dashboard', icon: BarChart3 },
   { id: 'businesses', icon: Building2 },
   { id: 'products', icon: Box },
@@ -37,9 +40,15 @@ export function Sidebar({ isOpen, onNavigate, onToggle }) {
   const activeSection = isNotFound ? 'notFound' : getActiveSection(pathname)
   const currentBusinessId = activeBusiness?.id ?? defaultBusiness.id
   const dashboardTarget =
-    activeSection === 'overview' ? businessPath(currentBusinessId) : '/'
+    activeSection === 'overview'
+      ? businessPath(currentBusinessId)
+      : DASHBOARD_PATH
 
   function getTarget(sectionId) {
+    if (sectionId === 'home') {
+      return '/'
+    }
+
     if (sectionId === 'dashboard') {
       return dashboardTarget
     }
@@ -52,6 +61,10 @@ export function Sidebar({ isOpen, onNavigate, onToggle }) {
   }
 
   function isActive(sectionId) {
+    if (sectionId === 'home') {
+      return activeSection === 'landing'
+    }
+
     if (sectionId === 'dashboard') {
       return activeSection === 'dashboard' || activeSection === 'overview'
     }
@@ -62,7 +75,7 @@ export function Sidebar({ isOpen, onNavigate, onToggle }) {
   return (
     <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
       <div className="sidebar__top">
-        <Brand to={dashboardTarget} />
+        <Brand to="/" />
         <button
           className="sidebar__menu-toggle"
           type="button"
