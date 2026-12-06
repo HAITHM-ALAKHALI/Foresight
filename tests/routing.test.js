@@ -79,6 +79,17 @@ test('renders the existing dashboard at the root route', () => {
   assert.match(getAnchorTag(markup, 'dashboard'), /aria-current="page"/)
 })
 
+test('renders explicit run controls and no pre-run simulation results', () => {
+  const markup = renderRoute('/', 'en')
+
+  assert.match(markup, /Run the simulation to compare scenarios/)
+  assert.match(markup, /Results update only when you run/)
+  assert.match(markup, /type="submit"/)
+  assert.match(markup, /Run simulation/)
+  assert.doesNotMatch(markup, /Estimated demand \(Q1\)/)
+  assert.doesNotMatch(markup, /sim-live-notice/)
+})
+
 test('uses real workspace routes in the sidebar', () => {
   const markup = renderRoute('/')
 

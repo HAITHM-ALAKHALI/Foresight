@@ -2,7 +2,7 @@
 
 > **Document purpose:** the long-term reference for FORESIGHT's product identity, architecture, domain model, and standing engineering decisions. Update it when architecture, core models, technology choices, or product vision materially change. Do not use it as a chronological development log — phase-by-phase progress lives in [`IMPLEMENTATION_STATUS.md`](./IMPLEMENTATION_STATUS.md).
 >
-> **Last verified against source:** 2026-12-04 (full repository inspection; 126/126 automated tests passing at verification time).
+> **Last verified against source:** 2026-12-06 (A1 domain layer at commits `85223c4` and `bfdb6c1`, plus the completed explicit-run/staleness simulator hardening; 194/194 automated tests passing across 16 files, ESLint clean, production build succeeding with a chunk-size warning).
 
 ---
 
@@ -49,7 +49,7 @@ Business owners should be able to evaluate hypothetical decisions before impleme
 
 | Category | Status | Evidence |
 |---|---|---|
-| **Pricing** (constant-elasticity demand model) | **Implemented** | `src/features/simulation/`, `src/engines/pricingConstantElasticity/` |
+| **Pricing** (constant-elasticity demand model) | **Implemented** (root dashboard only; results update only on explicit Run) | `src/features/simulation/`, `src/engines/pricingConstantElasticity/` |
 | Scenario persistence & comparison (save/load/compare simulations per business) | **Planned — not started** | `src/domain/entities/scenario.js` defines the `Scenario` entity and validation only; it has no repository collection, no persistence path, and no UI. `ScenarioRun` (immutable saved result snapshots) does **not exist** anywhere in the codebase — planned. |
 | Inventory | Planned — not started | No code |
 | Marketing | Planned — not started | No code |
@@ -58,6 +58,8 @@ Business owners should be able to evaluate hypothetical decisions before impleme
 | Financial decisions | Planned — not started | No code |
 
 The business workspace already reserves a `scenarios` section per business (`src/features/workspace/workspaceRoutes.js`), currently rendered as a "Coming soon" placeholder (`src/pages/WorkspacePlaceholderPage.jsx`).
+
+**Phase 5A A1 (domain only):** `src/features/simulation/domain/salesBaseline.js` and `simulationSelection.js` add duration-weighted sales baselines and business-scoped simulator workbench selection. They are implemented and unit-tested but **not imported by any UI**, so the only reachable simulator remains the root dashboard (see §H and §K).
 
 ---
 
@@ -74,7 +76,7 @@ The business workspace already reserves a `scenarios` section per business (`src
 | Styling | Hand-written plain CSS (`src/index.css`) | BEM-ish custom classes; responsive; RTL-aware. No CSS framework is active |
 | Charts / visualization | None (no chart library) | The scenario comparison "chart" is a hand-built CSS bar component (`src/features/simulation/components/ScenarioComparisonChart.jsx`) |
 | Persistence | `window.localStorage` | Key `foresight.workspace-data`, JSON with `schemaVersion` |
-| Testing | Node.js built-in test runner (`node --test` + `node:assert`) | `tests/*.test.js`; domain/logic only — no React component tests |
+| Testing | Node.js built-in test runner (`node --test` + `node:assert`) | `tests/*.test.js`; mostly domain/logic, plus server-side static rendering of routes through Vite SSR (`tests/routing.test.js`); no interactive component or end-to-end tests |
 | i18n | Hand-rolled dictionary module (`src/i18n/`) | No i18n framework |
 | CSV parsing | `papaparse` | `src/features/imports/parsing/csv.js` |
 | Excel parsing | `read-excel-file` (`/browser` entry) | `src/features/imports/parsing/excel.js`; cached cell values only, formulas never executed |
@@ -108,7 +110,9 @@ flowchart TD
     SEED["Seed data (never persisted)<br/>src/data/seed/, src/data/adapters/"] --> REP
     S -- "user records only" --> LS[("localStorage<br/>foresight.workspace-data")]
     REP -- "validate + index" --> DOM["Domain layer<br/>src/domain/"]
-    UI["Pricing simulator UI<br/>src/features/simulation/components/"] --> CALC["simulatePriceChange.js<br/>src/features/simulation/domain/"]
+    UI["Pricing simulator UI<br/>src/features/simulation/components/"] --> RUN["simulationRun.js<br/>explicit run + frozen snapshot"]
+    RUN --> CALC["simulatePriceChange.js<br/>src/features/simulation/domain/"]
+    A1["salesBaseline.js + simulationSelection.js<br/>src/features/simulation/domain/"] -. "domain-only; not wired to UI (tests only)" .-> CALC
     ENG["Engine contract + pricing engine<br/>src/engines/"] --> CALC
     ENG -. "wrapped but not yet called by UI (tests only)" .-> UI
     WP --> FEAT["Feature modules<br/>dashboard / simulation / imports / management"]
@@ -151,7 +155,7 @@ Note: the store currently stamps **all** user records — manual and imported al
 
 ### Scenario (`scenario.js`) — *defined, not yet used*
 `id`, `businessId`, `name`, optional `description`, `engine { id, version }`, `scope { type: 'product'|'portfolio'|'business', productIds?, salesRecordIds? }` (product/portfolio scopes require ≥ 1 `productIds`), opaque `inputs`, `currency`, `status: 'draft'|'saved'|'archived'`, optional `tags`, `parentScenarioId`, `createdBy`.
-The entity and its validation are complete and unit-tested, but there is **no** repository collection, persistence path, or UI for scenarios yet. **`ScenarioRun` does not exist** — immutable saved simulation results are a planned Phase 5 concept (see `IMPLEMENTATION_STATUS.md`).
+The entity and its validation are complete and unit-tested, but there is **no** repository collection, persistence path, or UI for scenarios yet. **`ScenarioRun` does not exist** — immutable saved simulation results are a planned later Phase 5A concept (see `IMPLEMENTATION_STATUS.md`).
 
 ### Relationships and enforced invariants
 
@@ -226,11 +230,30 @@ Q1 = Q0 × (P1 / P0)^E
 - Unit cost stays constant across the price change.
 - No competitor responses, seasonality, promotions, income shifts, or inventory constraints are modeled.
 
+### Sales baseline (`src/features/simulation/domain/salesBaseline.js`) — Phase 5A A1, domain only
+
+`computeSalesBaseline(salesRecords, { productId })` converts one product's sales records into a monthly demand estimate for the pricing model. It is implemented and unit-tested but **not imported by any UI**; the dashboard still feeds the simulator a raw sum of `unitsSold` (see “Current simulator data path” below).
+
+- **Duration weighting:** total observed units ÷ total observed months. Records are weighted by the time they cover, never by record count. Calendar-aligned `month` records count exact calendar months (28–31 days = one month); all other records use actual observed days ÷ `AVG_DAYS_PER_MONTH` (365.2425 / 12).
+- **Coverage and confidence:** fewer than 28 observed days ⇒ no automatic estimate (`monthlyUnits: null`, `confidence: 'none'`). At least 89 observed days (a quarter), at least 75% span coverage, and no span mismatches ⇒ `adequate`; otherwise a finite estimate is returned with `low` confidence. Missing periods are never imputed as zero.
+- **Conflicts:** overlapping or duplicate periods invalidate the automatic baseline (`monthlyUnits: null`, `confidence: 'none'`) and are reported through warnings. Records are sorted first, so results are order-independent.
+- **Units basis:** baselines use gross `unitsSold`; `returnsUnits` are reported but never deducted (`BASELINE_UNITS_BASIS = 'gross'`).
+- **Granularity:** `day`/`week`/`month` are validated; a declared granularity that contradicts the actual span is flagged (`period_span_mismatch`) and caps confidence rather than dropping the record.
+- **Output:** `{ monthlyUnits, confidence, unitsBasis, warnings, totals, coverage }`. Warning codes include `no_sales_history`, `insufficient_history`, `limited_history`, `sparse_history`, `duplicate_period`, `overlapping_periods`, `period_span_mismatch`, `mixed_granularity`, and `zero_observed_demand`.
+
+### Workbench selection (`src/features/simulation/domain/simulationSelection.js`) — Phase 5A A1, domain only
+
+`buildSimulationWorkbench(products, salesRecords, { businessId })` maps one active business's domain products into simulator-shaped view models and attaches each product's `baseline`. It throws on any record/product from another business and on benchmark products, so data cannot leak across workspaces. `resolveSimulationProduct(product, { manualMonthlyUnits })` returns the quantity the simulator may use: an explicit manual baseline wins (recorded as `source: 'user'`); otherwise a positive computed baseline is used (`source: 'computed'`); a null/zero baseline returns `manual_baseline_required` rather than an invalid quantity. Products without their own `priceElasticity` are marked `elasticitySource: 'assumed'`. `localizeWorkbenchProducts` and the default-product/price helpers support display and initial selection. **None of these exports are imported by the UI yet.**
+
+### Current simulator data path (UI)
+
+`DashboardPage` reads the active workspace (at `/`, the default seed business) and maps products with `toDashboardProducts` (`src/features/dashboard/domain/toDashboardProducts.js`), which sets `monthlySales` to the **raw sum of `unitsSold`** across the business's records — not the duration-weighted baseline above. `PricingSimulator` keeps editable inputs separate from the last executed run in `simulationRun.js`: only form submission calls `runSimulation` → `evaluatePriceSimulation` → `simulatePriceChange`, and a successful run stores a frozen snapshot of all six effective inputs (product ID, current price, unit cost, current quantity, effective elasticity, proposed price). Editing inputs never recalculates; a result is shown only for its product and is marked stale when any of the six inputs differs from the snapshot. The A1 path (`buildSimulationWorkbench` → `resolveSimulationProduct` → `simulatePriceChange`) exists only in the domain layer and its tests.
+
 ### Engine contract and wrapper
 
 `src/engines/simulationEngine.js` defines a versioned contract (`ENGINE_CONTRACT_VERSION = 1`): engine identity, input validation, result-shape validation, and result/engine identity match. `src/engines/pricingConstantElasticity/engine.js` (`pricing.constant-elasticity` v1.0.0) **delegates to `simulatePriceChange.js`** — the math is not duplicated.
 
-**Current wiring status:** the UI (`PricingSimulator.jsx`) calls `simulatePriceChange.js` directly; the engine wrapper is exercised only by tests (`tests/pricingConstantElasticityEngine.test.js`, `tests/simulationEngineContract.test.js`). Wiring scenario persistence through the engine layer is part of the planned Phase 5 — see `IMPLEMENTATION_STATUS.md`.
+**Current wiring status:** the UI (`PricingSimulator.jsx`) calls `simulatePriceChange.js` directly; the engine wrapper is exercised only by tests (`tests/pricingConstantElasticityEngine.test.js`, `tests/simulationEngineContract.test.js`). Wiring scenario persistence through the engine layer is a planned later Phase 5A step — see `IMPLEMENTATION_STATUS.md`.
 
 ### Reference benchmark
 Coffee, 1,000 → 1,200 YER, E = −1.2, unit cost 600, 50 units/month (`src/data/reference/coffeeBenchmark.js`). It is a loadable demo scenario in the simulator, kept outside the repository layer on purpose.
@@ -259,22 +282,26 @@ Coffee, 1,000 → 1,200 YER, E = −1.2, unit cost 600, 50 units/month (`src/dat
 8. **Atomic imports.** Import batches must remain all-or-nothing (persist-before-swap). Do not weaken this.
 9. **Persistence versioning.** Stored user data is versioned (`WORKSPACE_DATA_SCHEMA_VERSION`). Any schema change requires an explicit, tested migration strategy — unknown or future versions must fail safe into a locked state, never silently reset user data.
 10. **Compatibility constraint (legacy preview).** The Northstar seed must keep its exact legacy product values and monthly units (they are the original public preview data); adapters preserve them. The Coffee benchmark scenario (1,000 → 1,200 YER, E = −1.2) must remain loadable.
+11. **Sales baseline integrity (Phase 5A A1).** Automatic monthly demand is duration-weighted, never a per-record average or a count of records. Overlaps/duplicates invalidate the estimate; missing periods are not zero; returns are not deducted. Any UI that adopts the baseline must disclose `low` confidence and must not silently substitute the dashboard's raw unit sum. Do not modify `simulatePriceChange.js` to accommodate baseline wiring.
 
 ---
 
 ## K. Current Limitations (confirmed by inspection)
 
-1. **The pricing simulator is only reachable on the root dashboard (`/`), which always resolves to the default seed business (Northstar Supply).** User-created businesses have products/sales/imports sections but their `scenarios` section is a placeholder — i.e., a real owner cannot yet run simulations on their own data. This is the principal product gap (planned Phase 5).
+1. **The pricing simulator is only reachable on the root dashboard (`/`), which always resolves to the default seed business (Northstar Supply).** User-created businesses have products/sales/imports sections but their `scenarios` section is a placeholder — i.e., a real owner cannot yet run simulations on their own data. Phase 5A A1 added the sales-baseline and workbench-selection domain modules, but they are not imported by the UI. This remains the principal product gap (Phase 5A A2).
 2. **No scenario persistence.** The `Scenario` entity exists but nothing saves, lists, or compares scenarios yet; `ScenarioRun` does not exist.
 3. **Engine layer not wired into the UI** — production code bypasses `runSimulationEngine`; the contract is test-only today.
 4. **Import provenance is lost:** imported records are stamped `source.kind: 'manual'` despite the model declaring `csv`/`excel` kinds.
 5. **No data export or backup.** Recovery from a corrupt store is a full reset (data loss). Nothing leaves the device, by design, but that also means nothing is recoverable.
 6. **No multi-tab synchronization.** Two tabs on the same profile will last-write-win silently.
 7. **Formatting is locale-hardcoded** to `en-US` number formatting even in Arabic RTL mode (Western digits/decimal separators), and a few currency-specific heuristics (e.g. YER rounding) live in UI components rather than shared formatters.
-8. **Testing covers logic only.** 126 node tests pass (`tests/`), but there are no React component or end-to-end tests, and no CI.
+8. **Testing is mostly logic-only.** 194 node tests pass across 16 files (`tests/`); `routing.test.js` performs server-side static rendering of routes through Vite SSR, but there are no interactive component or end-to-end tests, and no CI.
 9. **Dependency hygiene:** many declared packages are unused (see §D), including a full UI-kit and backend stack — install weight, audit surface, and confusion risk.
 10. **Dead template files** remain: `src/main.tsx`, `src/App.tsx` (the only TypeScript in `src/`), `src/App.css` (empty), and the only import of Bootstrap CSS (inside the unused `main.tsx`). The real entry is `src/main.jsx`.
 11. `src/data/store.js` and the `businessRegistry`/seed-only `dataRepository` singletons (`src/features/workspace/businessRegistry.js`, `src/data/repositories/dataRepository.js`) expose static seed-only snapshots; live data must always come from the workspace store. New code must not import the seed-only snapshots.
+12. **Phase 5A A1 is not UI-wired.** `salesBaseline.js` and `simulationSelection.js` are imported only by their tests; the dashboard still computes `monthlySales` as the raw summed `unitsSold` (`toDashboardProducts.js`), so coverage, confidence, overlap, and manual-baseline rules do not affect the live simulator.
+13. **Not-found workspaces still expose global metadata.** `resolveWorkspace` returns `businesses` and `defaultBusiness` even when `isNotFound` is true (scoped products/sales are empty and `summary` is `null`). `App.jsx` renders `BusinessNotFoundPage` instead of workspace routes, so the fallback is not displayed, but consumers of `useWorkspace()` can still read it. Keep route-level guards in place.
+14. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 516 kB, ≈ 150 kB gzip). No code-splitting has been applied.
 
 ---
 

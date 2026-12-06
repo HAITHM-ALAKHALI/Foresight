@@ -112,7 +112,7 @@ export const en = {
     avgSales: 'Avg. monthly sales (Q0)',
     elasticity: 'Assumed elasticity (E)',
     proposedLabel: 'Proposed selling price (P1 in {currency})',
-    liveHint: 'Updates live',
+    liveHint: 'Results update only when you run',
     run: 'Run simulation',
     presetsAria: 'Quick price adjustments',
     presets: {
@@ -134,6 +134,8 @@ export const en = {
     },
     notice:
       'Simulation updated for {product}: {current} → {proposed} ({quantity} est. monthly units).',
+    stale:
+      'Inputs changed since the last run. Showing results from the previous run.',
     kpi: {
       demand: 'Estimated demand (Q1)',
       revenue: 'Monthly revenue',
@@ -172,7 +174,7 @@ export const en = {
       },
     },
     empty: {
-      title: 'Enter a valid positive selling price to compare scenarios',
+      title: 'Run the simulation to compare scenarios',
       body:
         'Current baseline for {product}: {quantity} units, {revenue} revenue, and {profit} gross profit ({margin} margin).',
     },

@@ -17,10 +17,15 @@ import {
   formatSignedCurrency,
   formatSignedQuantity,
 } from '../../../utils/formatSimulationMetrics.js'
+import { calculateScenarioMetrics } from '../domain/simulatePriceChange.js'
 import {
-  calculateScenarioMetrics,
-  evaluatePriceSimulation,
-} from '../domain/simulatePriceChange.js'
+  INITIAL_SIMULATION_RUN_STATE,
+  clearSimulationError,
+  getVisibleSimulationError,
+  getVisibleSimulationResult,
+  isSimulationResultStale,
+  runSimulation,
+} from '../domain/simulationRun.js'
 import { ScenarioComparisonChart } from './ScenarioComparisonChart.jsx'
 import { SimulationAssumptions } from './SimulationAssumptions.jsx'
 
@@ -70,16 +75,7 @@ export function PricingSimulator({
   onChangeProposedPrice,
 }) {
   const { t, productText } = useLanguage()
-  const [simulationNotice, setSimulationNotice] = useState(null)
-  const [noticeProductId, setNoticeProductId] = useState(selectedProduct.id)
-
-  // A status message belongs to the product that produced it. Selecting another
-  // product (from the catalog table or detail modal) must not leave the previous
-  // product's message on screen.
-  if (noticeProductId !== selectedProduct.id) {
-    setNoticeProductId(selectedProduct.id)
-    setSimulationNotice(null)
-  }
+  const [runState, setRunState] = useState(INITIAL_SIMULATION_RUN_STATE)
 
   const selectedProductName = productText(selectedProduct, 'name')
   const activeCurrency = selectedProduct.currency || storeCurrency
@@ -92,10 +88,17 @@ export function PricingSimulator({
     quantity: selectedProduct.monthlySales,
   })
 
-  const evaluation = evaluatePriceSimulation({
-    product: selectedProduct,
+  const simulation = getVisibleSimulationResult(runState, selectedProduct.id)
+  const visibleErrorCode = getVisibleSimulationError(
+    runState,
+    selectedProduct.id,
     proposedPriceInput,
-  })
+  )
+  const isStale = isSimulationResultStale(
+    runState,
+    selectedProduct,
+    proposedPriceInput,
+  )
 
   const allSelectableItems = demonstrationScenario
     ? [...products, demonstrationScenario]
@@ -105,52 +108,57 @@ export function PricingSimulator({
     const nextId = event.target.value
     const nextItem = allSelectableItems.find((item) => item.id === nextId)
     if (nextItem) {
-      setSimulationNotice(null)
+      setRunState((previous) => clearSimulationError(previous))
       onSelectProduct(nextItem)
     }
   }
 
   function handleSubmitSimulation(event) {
     event.preventDefault()
-    if (!evaluation.isValid) {
-      setSimulationNotice(null)
-      return
-    }
+    // The only execution path: run against the current input and store the
+    // result. Editing the input never reaches this function.
+    setRunState((previous) =>
+      runSimulation(previous, {
+        product: selectedProduct,
+        proposedPriceInput,
+      }),
+    )
+  }
 
-    const { current, proposed } = evaluation.simulation
-    setSimulationNotice({
-      currentPrice: current.price,
-      proposedPrice: proposed.price,
-      quantity: proposed.quantity,
-    })
+  function handleChangeProposedPrice(value) {
+    // Error visibility is derived from the input value (see
+    // getVisibleSimulationError), so editing never needs to clear state or run
+    // a simulation. This also covers resets from outside the simulator.
+    onChangeProposedPrice(value)
   }
 
   function applyPreset(ratio) {
-    setSimulationNotice(null)
-    onChangeProposedPrice(
+    handleChangeProposedPrice(
       formatPresetPrice(selectedProduct.price, ratio, activeCurrency),
     )
   }
 
-  const simulation = evaluation.simulation
-  const errorMessage = evaluation.isValid
-    ? null
-    : t(ERROR_KEYS[evaluation.errorCode] ?? 'simulator.errors.calculation')
+  const errorMessage = visibleErrorCode
+    ? t(ERROR_KEYS[visibleErrorCode] ?? 'simulator.errors.calculation')
+    : null
   const directionLabel = (direction) => t(`simulator.directions.${direction}`)
-  const simulationNoticeMessage = simulationNotice
-    ? t('simulator.notice', {
-        product: selectedProductName,
-        current: formatCurrency(simulationNotice.currentPrice, {
-          currency: activeCurrency,
-          maximumFractionDigits: currencyDigits,
-        }),
-        proposed: formatCurrency(simulationNotice.proposedPrice, {
-          currency: activeCurrency,
-          maximumFractionDigits: currencyDigits,
-        }),
-        quantity: formatQuantity(simulationNotice.quantity),
-      })
-    : ''
+  const staleMessage =
+    simulation && isStale && !visibleErrorCode ? t('simulator.stale') : ''
+  const simulationNoticeMessage =
+    simulation && !isStale && !visibleErrorCode
+      ? t('simulator.notice', {
+          product: selectedProductName,
+          current: formatCurrency(simulation.current.price, {
+            currency: activeCurrency,
+            maximumFractionDigits: currencyDigits,
+          }),
+          proposed: formatCurrency(simulation.proposed.price, {
+            currency: activeCurrency,
+            maximumFractionDigits: currencyDigits,
+          }),
+          quantity: formatQuantity(simulation.proposed.quantity),
+        })
+      : ''
 
   function getOptionLabel(item, priceLabel) {
     return t('simulator.optionLabel', {
@@ -189,7 +197,7 @@ export function PricingSimulator({
               className={`button button--ghost${selectedProduct.id === demonstrationScenario.id ? ' button--ghost-active' : ''}`}
               type="button"
               onClick={() => {
-                setSimulationNotice(null)
+                setRunState((previous) => clearSimulationError(previous))
                 onSelectProduct(demonstrationScenario)
               }}
             >
@@ -311,18 +319,19 @@ export function PricingSimulator({
             <div className="sim-price-input-row">
               <input
                 id="proposed-price-input"
-                className={`sim-input${!evaluation.isValid ? ' sim-input--invalid' : ''}`}
+                className={`sim-input${visibleErrorCode ? ' sim-input--invalid' : ''}`}
                 type="number"
                 inputMode="decimal"
                 min="0.01"
                 step={priceStep}
                 value={proposedPriceInput}
                 onChange={(event) => {
-                  setSimulationNotice(null)
-                  onChangeProposedPrice(event.target.value)
+                  handleChangeProposedPrice(event.target.value)
                 }}
-                aria-invalid={!evaluation.isValid}
-                aria-describedby={!evaluation.isValid ? 'proposed-price-error' : undefined}
+                aria-invalid={Boolean(visibleErrorCode)}
+                aria-describedby={
+                  visibleErrorCode ? 'proposed-price-error' : undefined
+                }
                 placeholder={String(selectedProduct.price)}
               />
               <button className="button button--primary sim-run-btn" type="submit">
@@ -353,8 +362,7 @@ export function PricingSimulator({
                 className="sim-link-btn"
                 type="button"
                 onClick={() => {
-                  setSimulationNotice(null)
-                  onChangeProposedPrice(String(selectedProduct.price))
+                  handleChangeProposedPrice(String(selectedProduct.price))
                 }}
               >
                 <RotateCcw size={13} />
@@ -370,7 +378,7 @@ export function PricingSimulator({
             </div>
           </div>
 
-          {!evaluation.isValid && (
+          {visibleErrorCode && (
             <div
               className="sim-error"
               id="proposed-price-error"
@@ -381,9 +389,9 @@ export function PricingSimulator({
             </div>
           )}
 
-          {simulationNoticeMessage && evaluation.isValid && (
+          {(staleMessage || simulationNoticeMessage) && (
             <div className="sim-live-notice" role="status">
-              <span>{simulationNoticeMessage}</span>
+              <span>{staleMessage || simulationNoticeMessage}</span>
             </div>
           )}
         </form>

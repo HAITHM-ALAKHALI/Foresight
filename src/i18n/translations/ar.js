@@ -111,7 +111,7 @@ export const ar = {
     avgSales: 'متوسط المبيعات الشهرية (Q0)',
     elasticity: 'المرونة المفترضة (E)',
     proposedLabel: 'سعر البيع المقترح (P1 بـ {currency})',
-    liveHint: 'يُحدَّث مباشرةً',
+    liveHint: 'لا تتحدّث النتائج إلا عند التشغيل',
     run: 'تشغيل المحاكاة',
     presetsAria: 'تعديلات سريعة للسعر',
     presets: {
@@ -133,6 +133,7 @@ export const ar = {
     },
     notice:
       'تم تحديث المحاكاة لـ {product}: {current} إلى {proposed} ({quantity} وحدة شهريًا تقديريًا).',
+    stale: 'تغيّرت المدخلات منذ آخر تشغيل. تُعرض نتائج التشغيل السابق.',
     kpi: {
       demand: 'الطلب المقدّر (Q1)',
       revenue: 'الإيرادات الشهرية',
@@ -171,7 +172,7 @@ export const ar = {
       },
     },
     empty: {
-      title: 'أدخل سعر بيع موجبًا صالحًا لمقارنة السيناريوهات',
+      title: 'شغّل المحاكاة لمقارنة السيناريوهات',
       body:
         'خط الأساس الحالي لـ {product}: {quantity} وحدة، وإيرادات {revenue}، وإجمالي ربح {profit} (هامش {margin}).',
     },
