@@ -1,8 +1,9 @@
 import { isPlainObject } from '../../domain/validation.js'
+import { migrateUserData } from './migrations.js'
 
 // Bump this whenever the stored user-data shape changes. Seed data never moves
 // into storage, so this version only describes user-created records.
-export const WORKSPACE_DATA_SCHEMA_VERSION = 1
+export const WORKSPACE_DATA_SCHEMA_VERSION = 2
 export const WORKSPACE_DATA_STORAGE_KEY = 'foresight.workspace-data'
 
 export function createEmptyUserData() {
@@ -10,6 +11,7 @@ export function createEmptyUserData() {
     businesses: [],
     products: [],
     salesRecords: [],
+    scenarios: [],
   }
 }
 
@@ -77,29 +79,40 @@ function parseStoredValue(rawValue) {
   }
 
   if (parsed.schemaVersion < WORKSPACE_DATA_SCHEMA_VERSION) {
-    return {
-      ok: false,
-      code: 'unsupported_version',
-      message: 'Saved workspace data uses an unsupported schema version.',
+    const migrated = migrateUserData(parsed)
+
+    if (
+      !isPlainObject(migrated) ||
+      migrated.schemaVersion !== WORKSPACE_DATA_SCHEMA_VERSION
+    ) {
+      return {
+        ok: false,
+        code: 'unsupported_version',
+        message: 'Saved workspace data uses an unsupported schema version.',
+      }
     }
+
+    parsed = migrated
   }
 
   const businesses = copyArray(parsed.businesses)
   const products = copyArray(parsed.products)
   const salesRecords = copyArray(parsed.salesRecords)
+  const scenarios =
+    parsed.scenarios === undefined ? [] : copyArray(parsed.scenarios)
 
-  if (!businesses || !products || !salesRecords) {
+  if (!businesses || !products || !salesRecords || !scenarios) {
     return {
       ok: false,
       code: 'invalid_shape',
       message:
-        'Saved workspace data must contain businesses, products, and sales records arrays.',
+        'Saved workspace data must contain businesses, products, sales records, and scenarios arrays.',
     }
   }
 
   return {
     ok: true,
-    data: { businesses, products, salesRecords },
+    data: { businesses, products, salesRecords, scenarios },
     savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : null,
   }
 }
@@ -162,6 +175,7 @@ export function serializeUserData(userData, savedAt = new Date().toISOString()) 
     businesses: userData.businesses,
     products: userData.products,
     salesRecords: userData.salesRecords,
+    scenarios: userData.scenarios ?? [],
   })
 }
 

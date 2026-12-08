@@ -39,9 +39,13 @@ export function WorkspaceProvider({ children, store = workspaceStore }) {
         salesRecords: snapshot.repository.salesRecords
           .getAll()
           .map((record) => record.id),
+        scenarios: snapshot.repository.scenarios
+          .getAll()
+          .map((scenario) => scenario.id),
       },
       allProducts: snapshot.repository.products.getAll(),
       allSalesRecords: snapshot.repository.salesRecords.getAll(),
+      allScenarios: snapshot.repository.scenarios.getAll(),
       actions: store.actions,
       resetLocalData: store.resetLocalData,
     }

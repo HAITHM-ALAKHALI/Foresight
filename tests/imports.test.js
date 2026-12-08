@@ -306,6 +306,27 @@ test('builds product preview counts with row-specific validation errors', async 
   assert.equal(buildCommitBatch(analysis).products.length, 1)
 })
 
+test('rejects non-negative price elasticity during import', async () => {
+  const store = createWorkspaceStore()
+  const business = createBusiness(store)
+  const parsed = await parseCsv(
+    [
+      'SKU,Product Name,Price,Unit Cost,Price Elasticity',
+      'A-1,Tote,32,11,23',
+    ].join('\n'),
+  )
+
+  const analysis = analyzeParsed(parsed, business)
+
+  assert.equal(analysis.validCount, 0)
+  assert.equal(analysis.invalidCount, 1)
+  assert.ok(
+    analysis.records[0].errors.some(
+      (error) => error.code === 'invalid_elasticity',
+    ),
+  )
+})
+
 test('rejects a product currency that does not match the business', async () => {
   const store = createWorkspaceStore()
   const business = createBusiness(store)

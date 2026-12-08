@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { DEFAULT_PRICE_ELASTICITY } from '../../../data/reference/coffeeBenchmark.js'
+import { isSupportedPriceElasticity } from '../../../domain/validation.js'
 import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatQuantity } from '../../../utils/formatSimulationMetrics.js'
 import {
@@ -38,6 +39,9 @@ function BaselineSummary({ baseline, resolution, elasticitySource, priceElastici
       resolution.ok ? resolution.product.monthlySales : baseline.monthlyUnits,
     ) ?? t('simulationPanel.baseline.sources.unavailable')
   const months = formatFinite(baseline.coverage?.spanMonths)
+  const elasticityIsSupported =
+    elasticitySource !== 'supplied' ||
+    isSupportedPriceElasticity(priceElasticity)
 
   return (
     <div className="simulation-panel__baseline">
@@ -102,9 +106,13 @@ function BaselineSummary({ baseline, resolution, elasticitySource, priceElastici
       <p className="page-note">{t('simulationPanel.baseline.disclaimer')}</p>
       <p className="simulation-panel__elasticity">
         {elasticitySource === 'supplied'
-          ? t('simulationPanel.elasticity.supplied', {
-              elasticity: priceElasticity,
-            })
+          ? elasticityIsSupported
+            ? t('simulationPanel.elasticity.supplied', {
+                elasticity: priceElasticity,
+              })
+            : t('simulationPanel.elasticity.invalid', {
+                elasticity: priceElasticity,
+              })
           : t('simulationPanel.elasticity.assumed', {
               elasticity: DEFAULT_PRICE_ELASTICITY,
             })}

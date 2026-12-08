@@ -2,6 +2,7 @@ import { DOMAIN_SCHEMA_VERSION } from '../../domain/constants.js'
 import { validateBusiness } from '../../domain/entities/business.js'
 import { validateProduct } from '../../domain/entities/product.js'
 import { validateSalesRecord } from '../../domain/entities/salesRecord.js'
+import { isSupportedPriceElasticity } from '../../domain/validation.js'
 
 export const EMPTY_BUSINESS_FORM = Object.freeze({
   nameEn: '',
@@ -270,11 +271,27 @@ export function buildProductEntity(
   }
 
   const result = validateProduct(entity)
+  const errors = [...result.errors]
+
+  // Stored entities keep the historical "finite number" rule so existing
+  // workspaces still load. New form/import input must supply ordinary-demand
+  // elasticity: a finite negative number (or omit it for the default).
+  if (
+    priceElasticity !== undefined &&
+    !isSupportedPriceElasticity(priceElasticity) &&
+    !errors.some((error) => error.field === 'priceElasticity')
+  ) {
+    errors.push({
+      field: 'priceElasticity',
+      code: 'invalid_elasticity',
+      message: 'Price elasticity must be a finite negative number.',
+    })
+  }
 
   return {
     entity,
-    errors: result.errors,
-    valid: result.valid,
+    errors,
+    valid: errors.length === 0,
   }
 }
 

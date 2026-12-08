@@ -384,6 +384,47 @@ test('rejects invalid product and sales values', () => {
   )
 })
 
+test('requires a finite negative supplied price elasticity', () => {
+  const store = createWorkspaceStore({ storage: createMemoryStorage() })
+  const business = createBusiness(store)
+  const baseValues = {
+    sku: 'ELASTIC-1',
+    nameEn: 'Elasticity product',
+    nameAr: '',
+    categoryEn: '',
+    categoryAr: '',
+    price: '10',
+    unitCost: '4',
+    suggestedPrice: '',
+  }
+
+  function build(priceElasticity) {
+    return buildProductEntity(
+      { ...baseValues, priceElasticity },
+      { business, existingIds: new Set() },
+    )
+  }
+
+  for (const invalid of ['23', '0']) {
+    const result = build(invalid)
+    assert.equal(result.valid, false, `${invalid} must be rejected`)
+    assert.ok(
+      result.errors.some((error) => error.code === 'invalid_elasticity'),
+      `${invalid} must report invalid_elasticity`,
+    )
+  }
+
+  for (const valid of ['-1.2', '-0.01', '']) {
+    assert.equal(build(valid).valid, true, `${valid} must be accepted`)
+  }
+
+  const nonFinite = build('not-a-number')
+  assert.equal(nonFinite.valid, false)
+  assert.ok(
+    nonFinite.errors.some((error) => error.field === 'priceElasticity'),
+  )
+})
+
 test('prevents deleting records that still have references', () => {
   const store = createWorkspaceStore({ storage: createMemoryStorage() })
   const business = createBusiness(store)

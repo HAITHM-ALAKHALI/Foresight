@@ -27,6 +27,10 @@ export function resolveWorkspace(pathname, repository = dataRepository) {
   const salesRecords = activeBusiness
     ? repository.salesRecords.getByBusinessId(activeBusiness.id)
     : EMPTY_RECORDS
+  const scenarios =
+    activeBusiness && repository.scenarios
+      ? repository.scenarios.getByBusinessId(activeBusiness.id)
+      : EMPTY_RECORDS
   const summary = activeBusiness
     ? repository.businesses.getSummary(activeBusiness.id)
     : null
@@ -45,6 +49,7 @@ export function resolveWorkspace(pathname, repository = dataRepository) {
     isNotFound,
     products,
     salesRecords,
+    scenarios,
     summary,
   }
 }

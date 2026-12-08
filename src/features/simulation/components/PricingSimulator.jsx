@@ -9,13 +9,13 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { DEFAULT_PRICE_ELASTICITY } from '../../../data/reference/coffeeBenchmark.js'
+import { isSupportedPriceElasticity } from '../../../domain/validation.js'
 import { useLanguage } from '../../../i18n/useLanguage.js'
 import { formatCurrency } from '../../../utils/formatCurrency.js'
 import {
   formatPercentage,
   formatQuantity,
   formatSignedCurrency,
-  formatSignedQuantity,
 } from '../../../utils/formatSimulationMetrics.js'
 import { calculateScenarioMetrics } from '../domain/simulatePriceChange.js'
 import {
@@ -27,6 +27,7 @@ import {
   runSimulation,
 } from '../domain/simulationRun.js'
 import { ScenarioComparisonChart } from './ScenarioComparisonChart.jsx'
+import { DemandDifference } from './DemandDifference.jsx'
 import { SimulationAssumptions } from './SimulationAssumptions.jsx'
 
 const PRICE_PRESET_MULTIPLIERS = [
@@ -44,6 +45,7 @@ const ERROR_KEYS = {
   empty: 'simulator.errors.empty',
   not_a_number: 'simulator.errors.notANumber',
   non_positive: 'simulator.errors.nonPositive',
+  invalid_elasticity: 'simulator.errors.invalidElasticity',
   calculation: 'simulator.errors.calculation',
 }
 
@@ -87,6 +89,10 @@ export function PricingSimulator({
   const activeCurrency = selectedProduct.currency || storeCurrency
   const currencyDigits = activeCurrency === 'YER' ? 0 : 2
   const priceStep = activeCurrency === 'YER' ? '10' : '0.5'
+  const suppliedElasticity = selectedProduct.priceElasticity
+  const hasInvalidElasticity =
+    suppliedElasticity !== undefined &&
+    !isSupportedPriceElasticity(suppliedElasticity)
 
   const baselineMetrics = calculateScenarioMetrics({
     price: selectedProduct.price,
@@ -315,6 +321,13 @@ export function PricingSimulator({
             </dl>
           </div>
 
+          {hasInvalidElasticity && visibleErrorCode !== 'invalid_elasticity' && (
+            <div className="sim-error" role="alert">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{t('simulator.errors.invalidElasticity')}</span>
+            </div>
+          )}
+
           <div className="sim-field">
             <div className="sim-field__label-row">
               <label htmlFor="proposed-price-input">
@@ -406,6 +419,13 @@ export function PricingSimulator({
         <div className="simulator-results" aria-live="polite">
           {simulation ? (
             <>
+              {simulation.proposed.unitCost > simulation.proposed.price && (
+                <div className="sim-loss-warning" role="status">
+                  <AlertCircle size={16} aria-hidden="true" />
+                  <span>{t('simulator.lossWarning')}</span>
+                </div>
+              )}
+
               <div className="sim-kpi-grid" aria-label={t('simulator.kpi.demandAria')}>
                 <article className="sim-kpi-card">
                   <div className="sim-kpi-card__top">
@@ -417,25 +437,27 @@ export function PricingSimulator({
                       <span>{directionLabel(simulation.changes.quantity.direction)}</span>
                     </span>
                   </div>
-                  <strong className="sim-kpi-card__value">
-                    {formatQuantity(simulation.proposed.quantity)} <small>{t('common.units')}</small>
+                  <strong
+                    className="sim-kpi-card__value"
+                    title={formatQuantity(simulation.proposed.quantity, {
+                      notation: 'standard',
+                      maximumFractionDigits: 4,
+                    })}
+                  >
+                    <bdi dir="ltr">{formatQuantity(simulation.proposed.quantity)}</bdi>{' '}
+                    <small>{t('common.units')}</small>
                   </strong>
                   <div className="sim-kpi-card__delta">
                     <span>
-                      <bdi dir="ltr">
-                        {t('simulator.kpi.differenceUnits', {
-                          difference: formatSignedQuantity(simulation.changes.quantity.difference),
-                          percentage: formatPercentage(
-                            simulation.changes.quantity.percentChange,
-                            { showSign: true },
-                          ),
-                        })}
-                      </bdi>
+                      <DemandDifference
+                        difference={simulation.changes.quantity.difference}
+                        percentage={simulation.changes.quantity.percentChange}
+                      />
                     </span>
                     <small>
-                      {t('simulator.kpi.fromValue', {
-                        value: `${formatQuantity(simulation.current.quantity)} ${t('common.units')}`,
-                      })}
+                      {t('simulator.kpi.from')}{' '}
+                      <bdi dir="ltr">{formatQuantity(simulation.current.quantity)}</bdi>{' '}
+                      {t('common.units')}
                     </small>
                   </div>
                 </article>
@@ -450,11 +472,20 @@ export function PricingSimulator({
                       <span>{directionLabel(simulation.changes.revenue.direction)}</span>
                     </span>
                   </div>
-                  <strong className="sim-kpi-card__value">
-                    {formatCurrency(simulation.proposed.revenue, {
+                  <strong
+                    className="sim-kpi-card__value"
+                    title={formatCurrency(simulation.proposed.revenue, {
                       currency: activeCurrency,
                       maximumFractionDigits: currencyDigits,
+                      notation: 'standard',
                     })}
+                  >
+                    <bdi dir="ltr">
+                      {formatCurrency(simulation.proposed.revenue, {
+                        currency: activeCurrency,
+                        maximumFractionDigits: currencyDigits,
+                      })}
+                    </bdi>
                   </strong>
                   <div className="sim-kpi-card__delta">
                     <span>
@@ -471,17 +502,24 @@ export function PricingSimulator({
                       </bdi>
                     </span>
                     <small>
-                      {t('simulator.kpi.fromValue', {
-                        value: formatCurrency(simulation.current.revenue, {
+                      {t('simulator.kpi.from')}{' '}
+                      <bdi dir="ltr">
+                        {formatCurrency(simulation.current.revenue, {
                           currency: activeCurrency,
                           maximumFractionDigits: currencyDigits,
-                        }),
-                      })}
+                        })}
+                      </bdi>
                     </small>
                   </div>
                 </article>
 
-                <article className="sim-kpi-card sim-kpi-card--highlight">
+                <article
+                  className={`sim-kpi-card sim-kpi-card--highlight${
+                    simulation.proposed.grossProfit < 0
+                      ? ' sim-kpi-card--loss'
+                      : ''
+                  }`}
+                >
                   <div className="sim-kpi-card__top">
                     <span className="sim-kpi-card__label">{t('simulator.kpi.profit')}</span>
                     <span
@@ -491,11 +529,20 @@ export function PricingSimulator({
                       <span>{directionLabel(simulation.changes.grossProfit.direction)}</span>
                     </span>
                   </div>
-                  <strong className="sim-kpi-card__value">
-                    {formatCurrency(simulation.proposed.grossProfit, {
+                  <strong
+                    className="sim-kpi-card__value"
+                    title={formatCurrency(simulation.proposed.grossProfit, {
                       currency: activeCurrency,
                       maximumFractionDigits: currencyDigits,
+                      notation: 'standard',
                     })}
+                  >
+                    <bdi dir="ltr">
+                      {formatCurrency(simulation.proposed.grossProfit, {
+                        currency: activeCurrency,
+                        maximumFractionDigits: currencyDigits,
+                      })}
+                    </bdi>
                   </strong>
                   <div className="sim-kpi-card__delta">
                     <span>
@@ -512,12 +559,13 @@ export function PricingSimulator({
                       </bdi>
                     </span>
                     <small>
-                      {t('simulator.kpi.fromValue', {
-                        value: formatCurrency(simulation.current.grossProfit, {
+                      {t('simulator.kpi.from')}{' '}
+                      <bdi dir="ltr">
+                        {formatCurrency(simulation.current.grossProfit, {
                           currency: activeCurrency,
                           maximumFractionDigits: currencyDigits,
-                        }),
-                      })}
+                        })}
+                      </bdi>
                     </small>
                   </div>
                 </article>
@@ -534,21 +582,31 @@ export function PricingSimulator({
                       <span>{directionLabel(simulation.changes.profitMargin.direction)}</span>
                     </span>
                   </div>
-                  <strong className="sim-kpi-card__value">
-                    {formatPercentage(simulation.proposed.profitMargin)}
+                  <strong
+                    className="sim-kpi-card__value"
+                    title={formatPercentage(simulation.proposed.profitMargin, {
+                      notation: 'standard',
+                      maximumFractionDigits: 4,
+                    })}
+                  >
+                    <bdi dir="ltr">
+                      {formatPercentage(simulation.proposed.profitMargin)}
+                    </bdi>
                   </strong>
                   <div className="sim-kpi-card__delta">
                     <span>
                       <bdi dir="ltr">
                         {formatPercentage(simulation.changes.profitMargin.difference, {
                           showSign: true,
-                        }).replace('%', ` ${t('common.percentagePoints')}`)}
-                      </bdi>
+                        }).replace('%', '')}
+                      </bdi>{' '}
+                      {t('common.percentagePoints')}
                     </span>
                     <small>
-                      {t('simulator.kpi.fromValue', {
-                        value: formatPercentage(simulation.current.profitMargin),
-                      })}
+                      {t('simulator.kpi.from')}{' '}
+                      <bdi dir="ltr">
+                        {formatPercentage(simulation.current.profitMargin)}
+                      </bdi>
                     </small>
                   </div>
                 </article>
@@ -574,16 +632,20 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.price')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatCurrency(simulation.current.price, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.current.price, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatCurrency(simulation.proposed.price, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.proposed.price, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
                         <bdi dir="ltr">
@@ -607,21 +669,18 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.demand')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatQuantity(simulation.current.quantity)} {t('common.units')}
+                        <bdi dir="ltr">{formatQuantity(simulation.current.quantity)}</bdi>{' '}
+                        {t('common.units')}
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatQuantity(simulation.proposed.quantity)} {t('common.units')}
+                        <bdi dir="ltr">{formatQuantity(simulation.proposed.quantity)}</bdi>{' '}
+                        {t('common.units')}
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
-                        <bdi dir="ltr">
-                          {t('simulator.kpi.differenceUnits', {
-                            difference: formatSignedQuantity(simulation.changes.quantity.difference),
-                            percentage: formatPercentage(
-                              simulation.changes.quantity.percentChange,
-                              { showSign: true },
-                            ),
-                          })}
-                        </bdi>
+                        <DemandDifference
+                          difference={simulation.changes.quantity.difference}
+                          percentage={simulation.changes.quantity.percentChange}
+                        />
                       </td>
                       <td data-label={t('simulator.table.fields.direction')}>
                         <span
@@ -638,16 +697,20 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.revenue')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatCurrency(simulation.current.revenue, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.current.revenue, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatCurrency(simulation.proposed.revenue, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.proposed.revenue, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
                         <bdi dir="ltr">
@@ -673,16 +736,20 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.totalCost')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatCurrency(simulation.current.totalCost, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.current.totalCost, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatCurrency(simulation.proposed.totalCost, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.proposed.totalCost, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
                         <bdi dir="ltr">
@@ -708,16 +775,20 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.profit')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatCurrency(simulation.current.grossProfit, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.current.grossProfit, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatCurrency(simulation.proposed.grossProfit, {
-                          currency: activeCurrency,
-                          maximumFractionDigits: currencyDigits,
-                        })}
+                        <bdi dir="ltr">
+                          {formatCurrency(simulation.proposed.grossProfit, {
+                            currency: activeCurrency,
+                            maximumFractionDigits: currencyDigits,
+                          })}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
                         <bdi dir="ltr">
@@ -745,17 +816,22 @@ export function PricingSimulator({
                         <strong>{t('simulator.table.rows.margin')}</strong>
                       </td>
                       <td data-label={t('simulator.table.fields.current')} className="table-number">
-                        {formatPercentage(simulation.current.profitMargin)}
+                        <bdi dir="ltr">
+                          {formatPercentage(simulation.current.profitMargin)}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.proposed')} className="table-number">
-                        {formatPercentage(simulation.proposed.profitMargin)}
+                        <bdi dir="ltr">
+                          {formatPercentage(simulation.proposed.profitMargin)}
+                        </bdi>
                       </td>
                       <td data-label={t('simulator.table.fields.difference')} className="table-number">
                         <bdi dir="ltr">
                           {formatPercentage(simulation.changes.profitMargin.difference, {
                             showSign: true,
-                          }).replace('%', ` ${t('common.percentagePoints')}`)}
-                        </bdi>
+                          }).replace('%', '')}
+                        </bdi>{' '}
+                        {t('common.percentagePoints')}
                       </td>
                       <td data-label={t('simulator.table.fields.direction')}>
                         <span

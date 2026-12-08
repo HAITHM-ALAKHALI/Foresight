@@ -362,6 +362,26 @@ test('falls back to the documented default elasticity when none is supplied', ()
   )
 })
 
+test('blocks a stored product with non-negative supplied elasticity from producing results', () => {
+  const view = workbenchFor(
+    domainProduct({ priceElasticity: 23 }),
+    monthlySales('product-1', 100, 100, 100),
+  )
+  const resolved = resolveSimulationProduct(view)
+
+  assert.equal(view.elasticitySource, 'supplied')
+  assert.equal(resolved.ok, true)
+
+  const evaluation = evaluatePriceSimulation({
+    product: resolved.product,
+    proposedPriceInput: '30',
+  })
+
+  assert.equal(evaluation.isValid, false)
+  assert.equal(evaluation.errorCode, 'invalid_elasticity')
+  assert.equal(evaluation.simulation, null)
+})
+
 test('matches the existing engine calculation exactly', () => {
   const resolved = resolveSimulationProduct(
     workbenchFor(domainProduct(), monthlySales('product-1', 100, 100, 100)),

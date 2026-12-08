@@ -1438,6 +1438,8 @@ button:active:not(:disabled) {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sim-price-input-row {
@@ -1515,6 +1517,20 @@ button:active:not(:disabled) {
   font-weight: 600;
 }
 
+.sim-loss-warning {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--surface));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .sim-live-notice {
   padding: 10px 12px;
   color: var(--ink);
@@ -1539,10 +1555,17 @@ button:active:not(:disabled) {
 .sim-kpi-card {
   display: grid;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   padding: 16px 18px;
   border: 1px solid color-mix(in srgb, var(--ink) 14%, var(--surface));
   border-radius: 7px;
   background: var(--surface);
+}
+
+.sim-kpi-card.sim-kpi-card--loss {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 
 .sim-kpi-card--highlight {
@@ -1564,6 +1587,9 @@ button:active:not(:disabled) {
 }
 
 .sim-kpi-card__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   color: var(--ink);
   font-family: var(--font-data);
   font-size: clamp(20px, 2.2vw, 26px);
@@ -1585,9 +1611,16 @@ button:active:not(:disabled) {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
+  min-width: 0;
   font-family: var(--font-data);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.sim-kpi-card__delta span,
+.sim-kpi-card__delta small {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sim-kpi-card__delta span {
@@ -1634,7 +1667,9 @@ button:active:not(:disabled) {
 }
 
 .sim-comparison-table-wrap {
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--ink) 15%, var(--surface));
   border-radius: 7px;
   background: var(--surface);
@@ -1663,6 +1698,11 @@ button:active:not(:disabled) {
   border-block-end: 1px solid color-mix(in srgb, var(--ink) 10%, var(--surface));
   color: var(--ink);
   font-size: 12px;
+}
+
+.sim-comparison-table .table-number {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sim-comparison-table tbody tr:last-child td {
@@ -1801,6 +1841,8 @@ button:active:not(:disabled) {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   text-align: end;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sim-assumptions {
@@ -2660,13 +2702,16 @@ button:active:not(:disabled) {
 
   .sim-comparison-table td {
     display: flex;
+    flex-wrap: wrap;
     height: auto;
+    min-width: 0;
     min-height: 34px;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     padding: 5px 0;
     border-block-end: 1px solid color-mix(in srgb, var(--ink) 9%, var(--surface));
+    overflow-wrap: anywhere;
   }
 
   .sim-comparison-table td:last-child {

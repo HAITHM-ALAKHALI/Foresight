@@ -267,8 +267,12 @@ export const en = {
       empty: 'Enter a proposed selling price greater than zero.',
       notANumber: 'Proposed price must be a valid number.',
       nonPositive: 'Proposed selling price must be greater than zero.',
+      invalidElasticity:
+        'Price elasticity must be a finite negative number for ordinary demand. Update the product elasticity before simulating.',
       calculation: 'Unable to calculate scenario for this price.',
     },
+    lossWarning:
+      'Unit cost is higher than the proposed selling price. This scenario loses money on every unit sold.',
     notice:
       'Simulation updated for {product}: {current} → {proposed} ({quantity} est. monthly units).',
     stale:
@@ -280,6 +284,7 @@ export const en = {
       margin: 'Profit margin',
       demandAria: 'Key scenario differences',
       fromValue: 'from {value}',
+      from: 'from',
       differenceUnits: '{difference} units ({percentage})',
     },
     directions: {
@@ -365,6 +370,8 @@ export const en = {
     },
     elasticity: {
       supplied: 'Product elasticity applied: E = {elasticity}',
+      invalid:
+        'Product elasticity E = {elasticity} is not supported. Ordinary demand requires a negative elasticity; update the product before simulating.',
       assumed:
         'No product elasticity was provided. The default assumption E = {elasticity} is used.',
     },
@@ -414,7 +421,7 @@ export const en = {
       elasticity: {
         strong: 'Illustrative price elasticity (E = {elasticity}):',
         text:
-          'The elasticity coefficient is an illustrative planning assumption, not a verified empirical measurement of your local market.',
+          'The elasticity coefficient is an illustrative planning assumption, not a verified empirical measurement of your local market. A larger magnitude makes the estimate more sensitive and can produce extreme or very small quantities.',
       },
       demand: {
         strong: 'Estimated demand is not guaranteed:',
@@ -532,7 +539,7 @@ export const en = {
       currencyLocked:
         'The currency cannot change while this business has products or sales records.',
       optional: 'Optional.',
-      elasticity: 'A negative number is typical. Leave blank to omit it.',
+      elasticity: 'Must be a negative number. Leave blank to use the default assumption.',
       sku: 'A short identifier such as MAP-100.',
       units: 'Enter a non-negative number.',
       selectProduct: 'Select a product',
@@ -549,6 +556,8 @@ export const en = {
       invalid_enum: 'Choose one of the available options.',
       invalid_value: 'Enter a valid value.',
       out_of_range: 'The value is outside the allowed range.',
+      invalid_elasticity:
+        'Price elasticity must be a finite negative number. Leave it blank to use the default assumption.',
       invalid_date: 'Enter a valid date.',
       duplicate: 'This identifier is already in use.',
       missing_reference: 'Select a record that belongs to this business.',
@@ -706,6 +715,8 @@ export const en = {
       required: 'This value is required.',
       required_mapping: 'Map a source column for this required field.',
       invalid_number: 'Enter a valid number.',
+      invalid_elasticity:
+        'Price elasticity must be a finite negative number. Leave it blank to use the default assumption.',
       invalid_date: 'Use a valid date in YYYY-MM-DD format.',
       invalid_format: 'Use the expected format.',
       invalid_type: 'Enter a valid value.',

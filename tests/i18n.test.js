@@ -104,7 +104,38 @@ test('English and Arabic dictionaries share the same key structure', () => {
   assert.equal(englishKeys.length > 0, true)
 })
 
+test('documents elasticity sensitivity in both languages', () => {
+  assert.match(
+    translate('en', 'assumptions.items.elasticity.text'),
+    /sensitive/,
+  )
+  assert.match(
+    translate('ar', 'assumptions.items.elasticity.text'),
+    /حساسية/,
+  )
+})
+
 test('Arabic product labels are keyed by the untouched product ids', () => {
   assert.equal(translate('ar', 'products.tote-01.name'), ar.products['tote-01'].name)
   assert.equal(translate('ar', 'products.coffee-demo.category').length > 0, true)
+})
+
+test('elasticity validation and loss messages exist in English and Arabic', () => {
+  const keys = [
+    'simulator.errors.invalidElasticity',
+    'simulator.lossWarning',
+    'simulationPanel.elasticity.invalid',
+    'management.errors.invalid_elasticity',
+    'imports.errors.invalid_elasticity',
+    'management.hints.elasticity',
+  ]
+
+  for (const key of keys) {
+    const english = translate('en', key)
+    const arabic = translate('ar', key)
+
+    assert.notEqual(english, key, `${key} must exist in English`)
+    assert.notEqual(arabic, key, `${key} must exist in Arabic`)
+    assert.notEqual(arabic, english, `${key} must be translated in Arabic`)
+  }
 })

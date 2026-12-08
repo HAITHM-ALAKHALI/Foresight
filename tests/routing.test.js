@@ -12,6 +12,9 @@ let WorkspaceProvider
 let createWorkspaceStore
 let buildBusinessEntity
 let BusinessPriceSimulator
+let PricingSimulator
+let ScenarioComparisonChart
+let DemandDifference
 let FeedbackNotice
 
 before(async () => {
@@ -39,6 +42,21 @@ before(async () => {
       '/src/features/simulation/components/BusinessPriceSimulator.jsx',
     )
   ).BusinessPriceSimulator
+  PricingSimulator = (
+    await vite.ssrLoadModule(
+      '/src/features/simulation/components/PricingSimulator.jsx',
+    )
+  ).PricingSimulator
+  ScenarioComparisonChart = (
+    await vite.ssrLoadModule(
+      '/src/features/simulation/components/ScenarioComparisonChart.jsx',
+    )
+  ).ScenarioComparisonChart
+  DemandDifference = (
+    await vite.ssrLoadModule(
+      '/src/features/simulation/components/DemandDifference.jsx',
+    )
+  ).DemandDifference
   FeedbackNotice = (
     await vite.ssrLoadModule(
       '/src/features/management/FeedbackNotice.jsx',
@@ -472,6 +490,23 @@ test('asks for a manual monthly baseline when a product has no sales history', (
   assert.doesNotMatch(markup, /Run simulation/)
 })
 
+test('marks a stored non-negative business elasticity as unsupported', () => {
+  const product = { ...simulationProduct, priceElasticity: 23 }
+  const markup = renderElement(
+    React.createElement(BusinessPriceSimulator, {
+      business: { id: 'business-simulation' },
+      products: [product],
+      salesRecords: simulationSales,
+      selectedProductId: product.id,
+      onSelectProduct: () => {},
+      onClose: () => {},
+    }),
+  )
+
+  assert.match(markup, /not supported/)
+  assert.match(markup, /Price elasticity must be a finite negative number/)
+})
+
 test('renders the business simulator in Arabic', () => {
   const markup = renderBusinessSimulator(simulationSales, 'ar')
 
@@ -479,6 +514,165 @@ test('renders the business simulator in Arabic', () => {
   assert.match(markup, /تشغيل المحاكاة/)
   assert.match(markup, /محسوب من سجل المبيعات/)
   assert.doesNotMatch(markup, /Estimated demand \(Q1\)/)
+})
+
+test('warns about a stored non-negative elasticity in English and Arabic', () => {
+  const legacyProduct = {
+    id: 'legacy-elasticity',
+    name: 'Legacy Product',
+    category: 'Goods',
+    sku: 'LEG-1',
+    price: 3,
+    unitCost: 24,
+    monthlySales: 120,
+    priceElasticity: 23,
+    suggestedPrice: 17.01,
+    currency: 'USD',
+    monogram: 'L',
+  }
+  const element = React.createElement(PricingSimulator, {
+    products: [legacyProduct],
+    selectedProduct: legacyProduct,
+    proposedPriceInput: '17.01',
+    storeCurrency: 'USD',
+    onSelectProduct: () => {},
+    onChangeProposedPrice: () => {},
+  })
+
+  const english = renderElement(element)
+  assert.match(english, /Price elasticity must be a finite negative number/)
+  assert.match(english, />23</)
+
+  const arabic = renderElement(element, 'ar')
+  assert.match(arabic, /مرونة السعر/)
+  assert.doesNotMatch(arabic, /Price elasticity must be a finite negative number/)
+})
+
+test('renders compact notation for very large baseline values', () => {
+  const largeProduct = {
+    id: 'large-product',
+    name: 'Large Product',
+    category: 'Goods',
+    sku: 'BIG-1',
+    price: 100,
+    unitCost: 40,
+    monthlySales: 1e12,
+    priceElasticity: -1.2,
+    suggestedPrice: 110,
+    currency: 'USD',
+    monogram: 'B',
+  }
+  const markup = renderElement(
+    React.createElement(PricingSimulator, {
+      products: [largeProduct],
+      selectedProduct: largeProduct,
+      proposedPriceInput: '110',
+      storeCurrency: 'USD',
+      onSelectProduct: () => {},
+      onChangeProposedPrice: () => {},
+    }),
+  )
+
+  assert.match(markup, /1T/)
+  assert.match(markup, /\$100T/)
+  assert.doesNotMatch(markup, /1,000,000,000,000/)
+})
+
+test('renders sub-unit demand in the comparison chart', () => {
+  const current = {
+    price: 5,
+    unitCost: 100,
+    quantity: 12,
+    revenue: 60,
+    totalCost: 1200,
+    grossProfit: -1140,
+    profitMargin: -1900,
+  }
+  const proposed = {
+    price: 10,
+    unitCost: 100,
+    quantity: 0.00001144,
+    revenue: 0.0001144,
+    totalCost: 0.001144,
+    grossProfit: -0.0010296,
+    profitMargin: -900,
+  }
+  const change = (direction, percentChange) => ({ direction, percentChange })
+  const changes = {
+    revenue: change('decrease', -99.99),
+    totalCost: change('decrease', -99.99),
+    grossProfit: change('increase', 99.99),
+    quantity: change('decrease', -99.99),
+  }
+
+  const markup = renderElement(
+    React.createElement(ScenarioComparisonChart, {
+      current,
+      proposed,
+      changes,
+      currencyCode: 'USD',
+    }),
+  )
+
+  assert.match(markup, /0\.00001144/)
+  assert.match(markup, /-&lt;\$0\.01/)
+  assert.doesNotMatch(markup, />0 units</)
+
+  const arabic = renderElement(
+    React.createElement(ScenarioComparisonChart, {
+      current,
+      proposed,
+      changes,
+      currencyCode: 'USD',
+    }),
+    'ar',
+  )
+
+  assert.match(arabic, /<bdi dir="ltr">\(−100\.0%\)<\/bdi>/)
+  assert.match(arabic, /-&lt;\$0\.01/)
+})
+
+test('isolates Arabic demand difference numbers from the unit and percentage', () => {
+  const markup = renderElement(
+    React.createElement(DemandDifference, {
+      difference: -12,
+      percentage: -100,
+    }),
+    'ar',
+  )
+
+  assert.match(markup, /<bdi dir="ltr">−12<\/bdi>/)
+  assert.match(markup, /وحدة/)
+  assert.match(markup, /<bdi dir="ltr">\(−100\.0%\)<\/bdi>/)
+  assert.doesNotMatch(markup, /<bdi dir="ltr">−12 وحدة/)
+})
+
+test('isolates positive Arabic demand difference percentages', () => {
+  const markup = renderElement(
+    React.createElement(DemandDifference, {
+      difference: 4,
+      percentage: 12.5,
+    }),
+    'ar',
+  )
+
+  assert.match(markup, /<bdi dir="ltr">\+4<\/bdi>/)
+  assert.match(markup, /<bdi dir="ltr">\(\+12\.5%\)<\/bdi>/)
+})
+
+test('keeps English demand difference formatting unchanged', () => {
+  const markup = renderElement(
+    React.createElement(DemandDifference, {
+      difference: -12,
+      percentage: -100,
+    }),
+    'en',
+  )
+
+  assert.match(
+    markup,
+    /<bdi dir="ltr">−12<\/bdi>\s*units\s*<bdi dir="ltr">\(−100\.0%\)<\/bdi>/,
+  )
 })
 
 test('renders every remaining workspace placeholder route on direct navigation', () => {

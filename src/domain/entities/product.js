@@ -143,6 +143,10 @@ export function validateProduct(value) {
   }
 
   if (value.priceElasticity !== undefined) {
+    // Stored records keep the historical finite-number rule so existing
+    // workspaces still load. New form/import input is restricted to negative
+    // values in the management layer, and the simulator rejects non-negative
+    // values rather than silently rewriting stored data.
     validateFiniteNumber(value.priceElasticity, 'priceElasticity', errors)
   }
 
