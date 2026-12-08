@@ -9,8 +9,10 @@ import {
 import {
   formatPercentage,
   formatQuantity,
+  formatSignedCurrency,
   formatSignedQuantity,
 } from '../src/utils/formatSimulationMetrics.js'
+import { formatCurrency } from '../src/utils/formatCurrency.js'
 
 test('calculates the Coffee reference demonstration scenario (1,000 YER -> 1,200 YER)', () => {
   const result = simulatePriceChange({
@@ -192,4 +194,193 @@ test('formats display quantities and percentages only at presentation time', () 
   assert.equal(formatSignedQuantity(-9.8299711), '−9.8')
   assert.equal(formatPercentage(-19.659942, { showSign: true }), '−19.7%')
   assert.equal(formatPercentage(20.510086, { showSign: true }), '+20.5%')
+})
+
+test('keeps sub-unit demand visible instead of rounding it to zero', () => {
+  assert.equal(formatQuantity(0), '0')
+  assert.equal(formatQuantity(0.5), '0.5')
+  assert.equal(formatQuantity(0.123456), '0.1235')
+  assert.equal(formatQuantity(0.00001144), '0.00001144')
+  assert.equal(formatQuantity(1e-7), '1E-7')
+  assert.equal(formatQuantity(120), '120')
+  assert.equal(formatQuantity(40.17002886), '40.2')
+  assert.equal(formatSignedQuantity(-0.00001144), '−0.00001144')
+})
+
+test('shows the tiny positive demand from an extreme elasticity scenario', () => {
+  const result = simulatePriceChange({
+    currentPrice: 5,
+    unitCost: 100,
+    currentQuantity: 12,
+    proposedPrice: 10,
+    priceElasticity: -20,
+  })
+
+  assert.ok(result.proposed.quantity > 0)
+  assert.ok(result.proposed.quantity < 1)
+  assert.equal(formatQuantity(result.proposed.quantity), '0.00001144')
+  assert.notEqual(formatQuantity(result.proposed.quantity), '0')
+})
+
+test('formats tiny signed currency honestly', () => {
+  assert.equal(
+    formatSignedCurrency(-0.001, { currency: 'USD' }),
+    '−<$0.01',
+  )
+  assert.equal(
+    formatSignedCurrency(0.001, { currency: 'USD' }),
+    '+<$0.01',
+  )
+  assert.equal(formatSignedCurrency(0, { currency: 'USD' }), '$0.00')
+  assert.equal(
+    formatSignedCurrency(-1234.56, { currency: 'USD' }),
+    '−$1,234.56',
+  )
+})
+
+test('rejects non-negative or non-finite supplied elasticity', () => {
+  const baseInput = {
+    currentPrice: 25,
+    unitCost: 10,
+    currentQuantity: 120,
+    proposedPrice: 30,
+  }
+
+  for (const priceElasticity of [23, 1, 0, -0]) {
+    assert.throws(
+      () => simulatePriceChange({ ...baseInput, priceElasticity }),
+      RangeError,
+      `${priceElasticity} must be rejected`,
+    )
+  }
+
+  for (const priceElasticity of [Number.NaN, Infinity, -Infinity, 'elastic']) {
+    assert.throws(
+      () => simulatePriceChange({ ...baseInput, priceElasticity }),
+      TypeError,
+    )
+  }
+})
+
+test('evaluatePriceSimulation returns a structured elasticity error for stored products', () => {
+  for (const priceElasticity of [23, 0]) {
+    const outcome = evaluatePriceSimulation({
+      product: { ...products[0], priceElasticity },
+      proposedPriceInput: '32',
+    })
+
+    assert.equal(outcome.isValid, false)
+    assert.equal(outcome.errorCode, 'invalid_elasticity')
+    assert.equal(outcome.simulation, null)
+    assert.equal(typeof outcome.error, 'string')
+  }
+})
+
+test('uses the documented default when elasticity is omitted', () => {
+  const outcome = evaluatePriceSimulation({
+    product: { ...products[0], priceElasticity: undefined },
+    proposedPriceInput: '32',
+  })
+
+  assert.equal(outcome.isValid, true)
+  assert.equal(outcome.simulation.assumptions.priceElasticity, -1.2)
+})
+
+test('rejects overflow from extreme elasticity as a structured calculation error', () => {
+  const outcome = evaluatePriceSimulation({
+    product: {
+      id: 'extreme-elasticity',
+      price: 100,
+      unitCost: 40,
+      monthlySales: 100,
+      priceElasticity: -10000,
+    },
+    proposedPriceInput: '50',
+  })
+
+  assert.equal(outcome.isValid, false)
+  assert.equal(outcome.errorCode, 'calculation')
+  assert.equal(outcome.simulation, null)
+})
+
+test('rejects invalid baseline demand and unit cost', () => {
+  assert.throws(
+    () =>
+      simulatePriceChange({
+        currentPrice: 10,
+        unitCost: -1,
+        currentQuantity: 10,
+        proposedPrice: 12,
+        priceElasticity: -1.2,
+      }),
+    RangeError,
+  )
+
+  assert.throws(
+    () =>
+      simulatePriceChange({
+        currentPrice: 10,
+        unitCost: 5,
+        currentQuantity: -1,
+        proposedPrice: 12,
+        priceElasticity: -1.2,
+      }),
+    RangeError,
+  )
+
+  for (const invalidQuantity of [Number.NaN, Infinity, '10']) {
+    assert.throws(
+      () =>
+        simulatePriceChange({
+          currentPrice: 10,
+          unitCost: 5,
+          currentQuantity: invalidQuantity,
+          proposedPrice: 12,
+          priceElasticity: -1.2,
+        }),
+      TypeError,
+    )
+  }
+})
+
+test('keeps unit cost above selling price mathematically valid and reports a loss', () => {
+  const result = simulatePriceChange({
+    currentPrice: 3,
+    unitCost: 24,
+    currentQuantity: 120,
+    proposedPrice: 17.01,
+    priceElasticity: -1.2,
+  })
+
+  assert.ok(result.proposed.quantity > 0)
+  assert.ok(result.proposed.grossProfit < 0)
+  assert.ok(result.proposed.profitMargin < 0)
+})
+
+test('formats very large valid results compactly while preserving exact values', () => {
+  const result = simulatePriceChange({
+    currentPrice: 100,
+    unitCost: 40,
+    currentQuantity: 1e9,
+    proposedPrice: 90,
+    priceElasticity: -1.2,
+  })
+
+  assert.ok(Number.isFinite(result.proposed.revenue))
+  assert.ok(result.proposed.revenue > 1e11)
+  assert.equal(
+    formatCurrency(result.proposed.revenue, { currency: 'USD' }),
+    '$102.1B',
+  )
+  assert.equal(
+    formatCurrency(result.proposed.revenue, {
+      currency: 'USD',
+      notation: 'standard',
+    }),
+    '$102,129,568,760.01',
+  )
+  assert.equal(
+    formatQuantity(result.proposed.quantity, { notation: 'standard' }),
+    '1,134,772,986.2',
+  )
 })

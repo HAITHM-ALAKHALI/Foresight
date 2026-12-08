@@ -95,6 +95,17 @@ export function validateFiniteNumber(value, field, errors, options = {}) {
   return true
 }
 
+/**
+ * Whether a supplied price elasticity is usable by the constant-elasticity
+ * pricing model. Ordinary demand requires a finite negative coefficient:
+ * positive elasticity (Giffen/Veblen behaviour) and perfectly inelastic zero
+ * are not modelled by this application. A missing value is handled separately
+ * by the documented default assumption.
+ */
+export function isSupportedPriceElasticity(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value < 0
+}
+
 export function validateCurrency(value, field, errors) {
   if (typeof value !== 'string' || !/^[A-Z]{3}$/.test(value)) {
     addError(

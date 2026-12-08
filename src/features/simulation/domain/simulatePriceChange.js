@@ -1,4 +1,5 @@
 import { DEFAULT_PRICE_ELASTICITY } from '../../../data/reference/coffeeBenchmark.js'
+import { isSupportedPriceElasticity } from '../../../domain/validation.js'
 
 const CHANGE_EPSILON = 1e-9
 
@@ -57,14 +58,25 @@ export function calculateScenarioMetrics({ price, unitCost, quantity }) {
   }
 }
 
-function buildMetricComparison(currentValue, proposedValue) {
+export function buildMetricComparison(currentValue, proposedValue) {
   const rawDifference = proposedValue - currentValue
+
+  if (!Number.isFinite(rawDifference)) {
+    throw new RangeError('Scenario differences exceed the supported numeric range.')
+  }
+
   const direction = getChangeDirection(rawDifference)
   const difference = direction === 'unchanged' ? 0 : rawDifference
   const percentChange =
     direction === 'unchanged' || currentValue === 0
       ? 0
       : (difference / Math.abs(currentValue)) * 100
+
+  if (!Number.isFinite(percentChange)) {
+    throw new RangeError(
+      'Scenario percentage changes exceed the supported numeric range.',
+    )
+  }
 
   return {
     difference,
@@ -98,6 +110,12 @@ export function simulatePriceChange(input) {
   assertNonNegativeNumber(unitCost, 'unitCost')
   assertNonNegativeNumber(currentQuantity, 'currentQuantity')
   assertFiniteNumber(priceElasticity, 'priceElasticity')
+
+  if (!isSupportedPriceElasticity(priceElasticity)) {
+    throw new RangeError(
+      'priceElasticity must be a finite negative number for ordinary demand.',
+    )
+  }
 
   const priceRatio = proposedPrice / currentPrice
   const estimatedQuantity =
@@ -187,13 +205,25 @@ export function evaluatePriceSimulation({ product, proposedPriceInput }) {
     }
   }
 
+  const priceElasticity = product.priceElasticity ?? DEFAULT_PRICE_ELASTICITY
+
+  if (!isSupportedPriceElasticity(priceElasticity)) {
+    return {
+      isValid: false,
+      error:
+        'Price elasticity must be a finite negative number for ordinary demand.',
+      errorCode: 'invalid_elasticity',
+      simulation: null,
+    }
+  }
+
   try {
     const simulation = simulatePriceChange({
       currentPrice: product.price,
       unitCost: product.unitCost,
       currentQuantity: product.monthlySales,
       proposedPrice: parsedPrice,
-      priceElasticity: product.priceElasticity ?? DEFAULT_PRICE_ELASTICITY,
+      priceElasticity,
     })
 
     return {

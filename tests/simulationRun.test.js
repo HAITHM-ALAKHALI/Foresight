@@ -185,6 +185,20 @@ test('changing any single calculation input marks the result stale', () => {
   )
 })
 
+test('records invalid supplied elasticity as a structured run error', () => {
+  const state = runSimulation(INITIAL_SIMULATION_RUN_STATE, {
+    product: { ...productA, priceElasticity: 23 },
+    proposedPriceInput: '120',
+  })
+
+  assert.equal(state.errorCode, 'invalid_elasticity')
+  assert.equal(
+    getVisibleSimulationError(state, productA.id, '120'),
+    'invalid_elasticity',
+  )
+  assert.equal(getVisibleSimulationResult(state, productA.id), null)
+})
+
 test('default elasticity is stored and compared as the effective value', () => {
   const product = {
     id: 'no-elasticity',

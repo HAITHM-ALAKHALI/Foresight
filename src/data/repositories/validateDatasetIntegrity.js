@@ -20,7 +20,12 @@ function checkMoneyCurrency(money, expectedCurrency, field, errors) {
  * Cross-record checks that cannot be expressed by validating one entity at a
  * time: references, business isolation, and currency consistency.
  */
-export function validateDatasetIntegrity({ businesses, products, salesRecords }) {
+export function validateDatasetIntegrity({
+  businesses,
+  products,
+  salesRecords,
+  scenarios = [],
+}) {
   const errors = []
   const businessesById = new Map(businesses.map((business) => [business.id, business]))
   const productsById = new Map(products.map((product) => [product.id, product]))
@@ -118,6 +123,81 @@ export function validateDatasetIntegrity({ businesses, products, salesRecords })
       `${field}.discounts.currency`,
       errors,
     )
+  }
+
+  for (const [index, scenario] of scenarios.entries()) {
+    const field = `scenarios[${index}]`
+    const business = businessesById.get(scenario.businessId)
+
+    if (!business) {
+      addError(
+        errors,
+        `${field}.businessId`,
+        'missing_reference',
+        `${field} references a business that does not exist: ${scenario.businessId}.`,
+      )
+      continue
+    }
+
+    if (business.isSyntheticDemo === true) {
+      addError(
+        errors,
+        `${field}.businessId`,
+        'invalid_ownership',
+        `${field} cannot be attached to a synthetic demo business.`,
+      )
+    }
+
+    if (scenario.currency !== business.baseCurrency) {
+      addError(
+        errors,
+        `${field}.currency`,
+        'currency_mismatch',
+        `${field}.currency must match the business base currency (${business.baseCurrency}).`,
+      )
+    }
+
+    if (scenario.productSnapshot.id !== scenario.productId) {
+      addError(
+        errors,
+        `${field}.productSnapshot.id`,
+        'business_mismatch',
+        `${field}.productSnapshot.id must match productId.`,
+      )
+    }
+
+    if (scenario.inputs.productId !== scenario.productId) {
+      addError(
+        errors,
+        `${field}.inputs.productId`,
+        'business_mismatch',
+        `${field}.inputs.productId must match productId.`,
+      )
+    }
+
+    if (scenario.baseline.monthlyUnits !== scenario.inputs.currentQuantity) {
+      addError(
+        errors,
+        `${field}.baseline.monthlyUnits`,
+        'invalid_value',
+        `${field}.baseline.monthlyUnits must match inputs.currentQuantity.`,
+      )
+    }
+
+    const product = productsById.get(scenario.productId)
+
+    // A deleted product must not invalidate historical scenarios. If the
+    // product still exists, it must belong to the same business.
+    if (product) {
+      if (product.scope !== 'business' || product.businessId !== scenario.businessId) {
+        addError(
+          errors,
+          `${field}.productId`,
+          'business_mismatch',
+          `${field} references a product that belongs to another business.`,
+        )
+      }
+    }
   }
 
   return createValidationResult(errors)

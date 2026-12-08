@@ -1,6 +1,11 @@
 import { assertBusiness } from '../../domain/entities/business.js'
 import { assertProduct } from '../../domain/entities/product.js'
 import { assertSalesRecord } from '../../domain/entities/salesRecord.js'
+import {
+  assertScenarioRun,
+  cloneAndFreezeScenarioRun,
+  deepFreeze,
+} from '../../domain/entities/scenarioRun.js'
 import { isPlainObject } from '../../domain/validation.js'
 import {
   clearPersistedUserData,
@@ -28,6 +33,7 @@ function copyUserData(data) {
     businesses: data.businesses.slice(),
     products: data.products.slice(),
     salesRecords: data.salesRecords.slice(),
+    scenarios: data.scenarios.slice(),
   }
 }
 
@@ -36,6 +42,9 @@ function freezeUserData(data) {
     businesses: Object.freeze(data.businesses.slice()),
     products: Object.freeze(data.products.slice()),
     salesRecords: Object.freeze(data.salesRecords.slice()),
+    scenarios: Object.freeze(
+      data.scenarios.map((scenario) => deepFreeze(scenario)),
+    ),
   })
 }
 
@@ -99,6 +108,7 @@ export function createWorkspaceStore({
       businesses: [...seeds.businesses, ...data.businesses],
       products: [...seeds.products, ...data.products],
       salesRecords: [...seeds.salesRecords, ...data.salesRecords],
+      scenarios: data.scenarios,
     })
   }
 
@@ -171,7 +181,7 @@ export function createWorkspaceStore({
       if (!writeResult.ok) {
         throw new WorkspaceStoreError(
           'storage_write_failed',
-          'The import could not be saved to local storage. No records were imported.',
+          'The operation could not be saved to local storage. No changes were applied.',
         )
       }
     }
@@ -222,6 +232,7 @@ export function createWorkspaceStore({
       businesses: result.data.businesses,
       products: result.data.products,
       salesRecords: result.data.salesRecords,
+      scenarios: result.data.scenarios.map(cloneAndFreezeScenarioRun),
     }
 
     try {
@@ -241,6 +252,15 @@ export function createWorkspaceStore({
           throw new WorkspaceStoreError(
             'invalid_ownership',
             'User sales records cannot be attached to a synthetic demo business.',
+          )
+        }
+      })
+      candidateUserData.scenarios.forEach((scenario) => {
+        assertManualSource(scenario, 'Scenario')
+        if (seedBusinessIds.has(scenario.businessId)) {
+          throw new WorkspaceStoreError(
+            'invalid_ownership',
+            'User scenarios cannot be attached to a synthetic demo business.',
           )
         }
       })
@@ -354,11 +374,12 @@ export function createWorkspaceStore({
 
     const hasProducts = repository.products.getByBusinessId(id).length > 0
     const hasSales = repository.salesRecords.getByBusinessId(id).length > 0
+    const hasScenarios = repository.scenarios.getByBusinessId(id).length > 0
 
-    if (hasProducts || hasSales) {
+    if (hasProducts || hasSales || hasScenarios) {
       throw new WorkspaceStoreError(
         'business_has_records',
-        'Delete this business after removing its products and sales records.',
+        'Delete this business after removing its products, sales records, and scenarios.',
       )
     }
 
@@ -613,6 +634,150 @@ export function createWorkspaceStore({
     return true
   }
 
+  function createScenario(entity) {
+    assertScenarioRun(entity)
+    assertSeedBusinessWritable(entity.businessId)
+    assertNoDuplicate(repository.scenarios, entity.id)
+
+    const business = repository.businesses.getById(entity.businessId)
+
+    if (!business) {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'The scenario must belong to an existing business.',
+      )
+    }
+
+    if (business.isSyntheticDemo === true) {
+      throw new WorkspaceStoreError(
+        'seed_business_locked',
+        'Synthetic demo businesses are read-only. Create a new business to save scenarios.',
+      )
+    }
+
+    const product = repository.products.getById(entity.productId)
+
+    if (!product) {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'The scenario must reference an existing product.',
+      )
+    }
+
+    if (
+      product.scope !== 'business' ||
+      product.businessId !== entity.businessId
+    ) {
+      throw new WorkspaceStoreError(
+        'business_mismatch',
+        'The scenario product belongs to another business.',
+      )
+    }
+
+    // Copy and deep-freeze the record so later metadata edits or caller-held
+    // references cannot mutate the historical snapshots.
+    const record = cloneAndFreezeScenarioRun(entity)
+
+    commit(
+      {
+        ...userData,
+        scenarios: [...userData.scenarios, record],
+      },
+      { requirePersistence: true },
+    )
+
+    return record
+  }
+
+  function updateScenarioMetadata(
+    id,
+    { businessId, name, description, now = new Date().toISOString() } = {},
+  ) {
+    assertUnlocked()
+
+    if (typeof businessId !== 'string' || businessId.trim() === '') {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'A business is required to update a scenario.',
+      )
+    }
+
+    const existing = findRecord(userData.scenarios, id)
+
+    if (!existing) {
+      throw new WorkspaceStoreError(
+        'not_found',
+        'The scenario no longer exists.',
+      )
+    }
+
+    if (existing.businessId !== businessId) {
+      throw new WorkspaceStoreError(
+        'business_mismatch',
+        'The scenario belongs to another business.',
+      )
+    }
+
+    const nextName =
+      name === undefined
+        ? existing.name
+        : typeof name === 'string'
+          ? name.trim()
+          : name
+    const nextDescription =
+      description === undefined ? existing.description : description
+
+    const record = cloneAndFreezeScenarioRun({
+      ...existing,
+      name: nextName,
+      description: nextDescription,
+      updatedAt: now,
+    })
+
+    assertScenarioRun(record)
+
+    commit({
+      ...userData,
+      scenarios: replaceRecord(userData.scenarios, id, record),
+    })
+
+    return record
+  }
+
+  function removeScenario(id, { businessId } = {}) {
+    assertUnlocked()
+
+    if (typeof businessId !== 'string' || businessId.trim() === '') {
+      throw new WorkspaceStoreError(
+        'missing_reference',
+        'A business is required to remove a scenario.',
+      )
+    }
+
+    const existing = findRecord(userData.scenarios, id)
+
+    if (!existing) {
+      throw new WorkspaceStoreError(
+        'not_found',
+        'The scenario no longer exists.',
+      )
+    }
+
+    if (existing.businessId !== businessId) {
+      throw new WorkspaceStoreError(
+        'business_mismatch',
+        'The scenario belongs to another business.',
+      )
+    }
+
+    commit({
+      ...userData,
+      scenarios: removeRecord(userData.scenarios, id),
+    })
+
+    return true
+  }
+
   function importRecords({ businessId, products = [], salesRecords = [] } = {}) {
     assertUnlocked()
 
@@ -859,6 +1024,9 @@ export function createWorkspaceStore({
     createSalesRecord,
     updateSalesRecord,
     removeSalesRecord,
+    createScenario,
+    updateScenarioMetadata,
+    removeScenario,
     importRecords,
   })
 

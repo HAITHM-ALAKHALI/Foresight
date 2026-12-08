@@ -14,6 +14,26 @@ test('supports a selected currency and whole-dollar display', () => {
   )
 })
 
+test('uses compact then scientific notation for very large amounts', () => {
+  assert.equal(formatCurrency(1234567, { currency: 'USD' }), '$1.2M')
+  assert.equal(formatCurrency(1e30, { currency: 'USD' }), '$1E30')
+})
+
+test('can force standard notation for the exact value', () => {
+  assert.equal(
+    formatCurrency(1234567, { currency: 'USD', notation: 'standard' }),
+    '$1,234,567.00',
+  )
+})
+
+test('shows non-zero sub-cent amounts honestly instead of zero', () => {
+  assert.equal(formatCurrency(-0.001), '-<$0.01')
+  assert.equal(formatCurrency(0.001), '<$0.01')
+  assert.equal(formatCurrency(0), '$0.00')
+  assert.equal(formatCurrency(-12.34), '-$12.34')
+  assert.equal(formatCurrency(-1234.56), '-$1,234.56')
+})
+
 test('rejects non-finite currency amounts and invalid precision', () => {
   assert.throws(() => formatCurrency(Number.NaN), TypeError)
   assert.throws(() => formatCurrency(Infinity), TypeError)

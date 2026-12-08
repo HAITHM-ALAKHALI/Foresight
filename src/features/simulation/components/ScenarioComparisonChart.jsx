@@ -58,7 +58,9 @@ export function ScenarioComparisonChart({
     return (
       <>
         {t(change.direction === 'increase' ? 'chart.increased' : 'chart.decreased')}{' '}
-        (<bdi dir="ltr">{formatPercentage(change.percentChange, { showSign: true })}</bdi>)
+        <bdi dir="ltr">
+          ({formatPercentage(change.percentChange, { showSign: true })})
+        </bdi>
       </>
     )
   }
@@ -113,10 +115,12 @@ export function ScenarioComparisonChart({
                   />
                 </div>
                 <span className="sim-chart__bar-val">
-                  {formatCurrency(row.currentValue, {
-                    currency: currencyCode,
-                    maximumFractionDigits,
-                  })}
+                  <bdi dir="ltr">
+                    {formatCurrency(row.currentValue, {
+                      currency: currencyCode,
+                      maximumFractionDigits,
+                    })}
+                  </bdi>
                 </span>
               </div>
 
@@ -129,10 +133,12 @@ export function ScenarioComparisonChart({
                   />
                 </div>
                 <span className="sim-chart__bar-val">
-                  {formatCurrency(row.proposedValue, {
-                    currency: currencyCode,
-                    maximumFractionDigits,
-                  })}
+                  <bdi dir="ltr">
+                    {formatCurrency(row.proposedValue, {
+                      currency: currencyCode,
+                      maximumFractionDigits,
+                    })}
+                  </bdi>
                 </span>
               </div>
             </div>
@@ -158,7 +164,8 @@ export function ScenarioComparisonChart({
               />
             </div>
             <span className="sim-chart__bar-val">
-              {formatQuantity(current.quantity)} {t('common.units')}
+              <bdi dir="ltr">{formatQuantity(current.quantity)}</bdi>{' '}
+              {t('common.units')}
             </span>
           </div>
 
@@ -173,7 +180,8 @@ export function ScenarioComparisonChart({
               />
             </div>
             <span className="sim-chart__bar-val">
-              {formatQuantity(proposed.quantity)} {t('common.units')}
+              <bdi dir="ltr">{formatQuantity(proposed.quantity)}</bdi>{' '}
+              {t('common.units')}
             </span>
           </div>
         </div>
