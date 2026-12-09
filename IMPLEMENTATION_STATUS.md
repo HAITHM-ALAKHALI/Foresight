@@ -2,7 +2,9 @@
 
 > **Document purpose:** the phase-by-phase record of what is implemented, verified, missing, and planned. For product identity, architecture, domain model, and standing decisions, read [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) first.
 >
-> **Verification basis:** every claim below was checked against source on **2026-12-06**, covering the A1 domain layer (commits `85223c4` and `bfdb6c1`), the explicit-run/staleness simulator hardening, the public landing page, the business Products-page pricing simulation, and language-aware management feedback. Test evidence is from an actual `npm test` run: **233 tests across 17 files, 233 passed, 0 failed**. `npm run lint` is clean, and `npm run build` succeeds (Vite emits a >500 kB chunk-size warning). Historical test results at the time each phase was originally committed are **unknown/not recorded** and are not claimed here.
+> **Current verified baseline (2026-12-09):** checked against source on branch `docs/team-onboarding` at HEAD `16ef012` (same tree as `main`). Test evidence is from an actual `npm test` run: **294 tests across 18 files, 294 passed, 0 failed**. `npm run lint` is clean, and `npm run build` succeeds with JS output `577.29 kB` (`166.04 kB` gzip) and CSS output `81.63 kB` (`12.74 kB` gzip); Vite still emits a >500 kB chunk-size warning. Workspace persistence uses schema v2 with a lazy v1 → v2 migration. ScenarioRun persistence (entity, repository, store actions, validation) is implemented; the scenario UI remains a placeholder. This document is the canonical source for current verification metrics, test counts, build sizes, and phase status.
+>
+> **Historical phase record:** the phase-by-phase entries in §B preserve the status and test evidence recorded at the time of each phase. They are historical, not current-state claims. Where a phase entry differs from §A/§C/§D or the baseline above, the current sections and baseline are authoritative. Historical test results at the time each phase was originally committed are **unknown/not recorded** and are not claimed here.
 >
 > **Status vocabulary:** ✔ Implemented · ◐ Partially implemented · ◻ Placeholder · ✖ Not implemented · **Unverified** = could not be confirmed from the repository.
 
@@ -12,15 +14,16 @@
 
 FORESIGHT is a client-side React SPA (no backend) with:
 
-- A validated domain layer (Business, Product, SalesRecord, Scenario) and a versioned simulation-engine contract with one implemented pricing engine.
+- A validated domain layer (Business, Product, SalesRecord, Scenario, ScenarioRun) and a versioned simulation-engine contract with one implemented pricing engine.
 - Multi-business workspaces with strict business-scoped data isolation, immutable synthetic demo data, and user-created records persisted to `localStorage`.
 - Manual CRUD for businesses, products, and sales records; a full CSV/XLSX import pipeline with mapping, preview, and atomic commit.
+- ScenarioRun persistence foundation: entity/validation, repository collection, store actions, schema v2 migration, and result-consistency validation; no scenario UI yet.
 - A public, bilingual landing page at `/` that explains the product and links into the application; the existing workspace dashboard now lives at `/dashboard`.
-- A working constant-elasticity pricing simulator on the dashboard at `/dashboard` (default seed business) and on each business's Products page (business-scoped), with explicit Run submission and stale-input indication; per-business scenario management is not implemented yet.
+- A working constant-elasticity pricing simulator on the dashboard at `/dashboard` (default seed business) and on each business's Products page (business-scoped), with explicit Run submission and stale-input indication; the per-business scenario UI is not implemented yet, although the ScenarioRun data layer exists.
 - Phase 5A A1 domain groundwork: duration-weighted sales baselines and business-scoped simulator workbench selection, implemented, unit-tested, and UI-wired on the business Products page.
 - English/Arabic localization with full RTL support, including management feedback that resolves against the active language at render time.
 
-**Principal gap:** simulating pricing decisions on *the user's own* business is now reachable from that business's Products page. The remaining gap is scenario creation, persistence, listing, and comparison: the per-business `scenarios` section is still a placeholder, the dashboard simulator remains demo-based, and simulation results are not saved.
+**Principal gap:** simulating pricing decisions on *the user's own* business is reachable from that business's Products page. The remaining gap is the user-facing scenario workflow: create, save, list, reopen, rename/delete, and compare. The ScenarioRun persistence foundation (entity, repository, store actions, schema v2) is implemented, but the per-business `scenarios` section is still a placeholder, the dashboard simulator remains demo-based, and simulation results are not exposed as saved scenarios in the UI.
 
 **Note on phase naming:** the user-facing roadmap previously described "Phase 4B — CSV & Excel Import" as upcoming. **The repository shows it is already fully implemented** (commit `a328eff "Phase 4b"`), so it is documented as completed in §B and the next step is Phase 5A (§G).
 
@@ -28,7 +31,9 @@ FORESIGHT is a client-side React SPA (no backend) with:
 
 ## B. Phase-by-Phase Status
 
-Commit history through Phase 5A A1 (branch `main`): `4fb4e28 first commit` → `cdcd381 Add Arabic Lang` → `3a02655 Phase 2` → `af1d083 Phase 3` → `81598d6 Phase 4` → `a328eff Phase 4b` → `85223c4 A1` → `bfdb6c1 A1`.
+> **Historical phase record.** The entries below preserve the status recorded at each phase; they are not current-state claims. See §A/§C/§D and the verified baseline above for current state.
+
+Commit history through the current HEAD (branch `main`): `4fb4e28 first commit` → `cdcd381 Add Arabic Lang` → `3a02655 Phase 2` → `af1d083 Phase 3` → `81598d6 Phase 4` → `a328eff Phase 4b` → `85223c4 A1` → `bfdb6c1 A1` → `ab84139 explicit runs/stale results` → `1b7e4a6 public landing page` → `27b9382 Vercel SPA rewrite` → `7d10a3f Submit version` → `19a3a38 merge PR #1` → `d8663a8 business pricing/scenario foundation` → `16ef012 merge feat/business-product-simulation`.
 The commit that introduced Phase 1 is **not labeled in history** (its artifacts predate or share the initial commits); Phase 1 status below is established by code inspection, not by commit labels.
 
 ### Phase 1 — Domain & Simulation Engine Foundation — ✔ Implemented
@@ -68,7 +73,7 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - **Objective:** CRUD for businesses/products/sales records, local persistence, integrity and deletion safeguards, corrupt-storage handling.
 - **Implemented functionality:**
   - `createWorkspaceStore` (`src/data/store/createWorkspaceStore.js`): create/update/remove for all three entity types with domain validation, duplicate-ID rejection, reference checks, immutability of seed records, no-moving-records-between-businesses rules, currency-change blocking while records exist, cascading deletion guards (business with records / product with sales cannot be deleted).
-  - Persistence to `localStorage` key `foresight.workspace-data` with `schemaVersion: 1`, write-probe availability detection, and corrupt/incompatible states that lock all writes behind an explicit reset — `src/data/persistence/localDataPersistence.js`, `src/data/store/errors.js`, `src/Components/layout/DataStatusBanner.jsx`.
+  - Persistence to `localStorage` key `foresight.workspace-data` with `schemaVersion: 1` at the time of Phase 4A, write-probe availability detection, and corrupt/incompatible states that lock all writes behind an explicit reset — `src/data/persistence/localDataPersistence.js`, `src/data/store/errors.js`, `src/Components/layout/DataStatusBanner.jsx`.
   - Form layer: entity factories (form values ⇄ domain entities, slug-derived unique IDs, timezone resolution) — `src/features/management/entityFactory.js`; stable error-code → translation mapping — `formErrors.js`; shared controls + `InlineConfirm` — `FormControls.jsx`, `InlineConfirm.jsx`.
   - Management pages for Businesses / Products / Sales with AR/EN feedback and read-only demo-business views — `src/pages/{BusinessesPage,ProductsPage,SalesPage}.jsx`.
 - **Key files:** `src/data/store/**`, `src/data/persistence/**`, `src/features/management/**`, `src/pages/{Businesses,Products,Sales}Page.jsx`.
@@ -100,7 +105,7 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - **Known limitations:** the landing page is informational only; it does not imply that planned engines, saved scenarios, AI, or cloud features exist. A2 remains unimplemented.
 - **Status:** ✔ Implemented.
 
-### Phase 5A — Per-business pricing simulation — ◐ Partially implemented (business Products-page UI complete; scenario route and persistence not started)
+### Phase 5A — Per-business pricing simulation — ◐ Partially implemented (business Products-page UI complete; scenario route and scenario UI not started; ScenarioRun persistence foundation added later)
 
 - **A1 — Sales baseline & simulation workbench selection — ✔ COMPLETE (domain layer, now UI-wired).** Commits `85223c4` (modules + tests) and `bfdb6c1` (validation refinements).
   - **Implemented functionality:**
@@ -135,12 +140,12 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - Local persistence with schema versioning, corruption/incompatibility locking, and confirmed reset.
 - Localization EN/AR with RTL/LTR direction, pre-paint direction bootstrap, RTL-aware numerals/icons.
 - Phase 5A A1 modules: duration-weighted sales baselines and business-scoped simulator workbench selection (unit-tested and UI-wired on the business Products page).
-- Automated test suite: 17 files, 233 tests, all passing (2026-12-06); ESLint clean; production build succeeds (chunk-size warning).
+- Automated test suite and production build pass; exact counts, sizes, and verification date are maintained in the verified baseline above.
 
 **Partially implemented ◐**
-- **Per-business simulation (Phase 5A):** pricing simulation is reachable on the business Products page, but the per-business `scenarios` route is still a placeholder, and results/scenarios are not persisted or comparable.
+- **Per-business simulation (Phase 5A):** pricing simulation is reachable on the business Products page, but the per-business `scenarios` route is still a placeholder, and results are not exposed through a saved-scenario UI or comparable.
 - **Dashboard baseline:** the dashboard simulator still uses raw summed units rather than the duration-weighted baseline now used on the business Products page.
-- **Scenario lifecycle:** the `Scenario` entity + validation exist and are tested, but nothing creates, stores, lists, or runs scenarios (no repository collection, no persistence, no UI).
+- **Scenario lifecycle:** the generic `Scenario` entity + validation exist and are tested but remain unused. `ScenarioRun` persistence (entity, repository collection, store actions, validation, schema v2) is implemented; scenario save/list/detail/compare UI is not.
 - **Engine layer integration:** contract + engine exist and are tested; production UI still calls `simulatePriceChange.js` directly, so engine identity/versioning is not yet exercised in-app.
 - **Sales-source provenance:** `csv`/`excel`/`pos` source kinds are modeled but imports stamp `manual`.
 
@@ -149,8 +154,8 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 - `/business/:businessId/settings` — "Coming soon" page.
 
 **Not implemented ✖**
-- Simulator/scenario access for user-created businesses (the `/dashboard` workspace is fixed to the default seed business).
-- Saved scenarios, immutable result snapshots (`ScenarioRun` does not exist), multi-scenario comparison.
+- Scenario access from the per-business `scenarios` route; that route remains a placeholder. The dashboard workspace is still fixed to the default seed business, while user-business simulation is available from each business's Products page.
+- Saved-scenario UI, scenario listing/detail/compare, and scenario rename/delete UI. The ScenarioRun entity, repository collection, store actions, validation, and schema v2 persistence foundation exist, but no user-facing scenario workflow does.
 - Inventory / Marketing / Staffing / Expansion / Financial decision engines.
 - AI assistance; backend, authentication, cloud persistence, monitoring.
 - Data export/backup; multi-tab synchronization; component/E2E tests; CI.
@@ -159,19 +164,19 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 
 ## D. Current Data and Persistence State
 
-*(Verified 2026-12-06 — counts and fixtures below reflect the seed definitions in `src/data/seed/`.)*
+*(Current data-state notes verified 2026-12-09; seed counts below reflect the fixtures in `src/data/seed/`. This section describes the current implementation, not the historical phase record.)*
 
 - **Demo businesses (3, all `isSyntheticDemo: true`, immutable):**
   - `northstar-supply` — Northstar Supply, USD, Portland (adapted from the original legacy preview; 8 products, 8 monthly sales records — values preserved byte-for-byte from the legacy preview data).
   - `cedar-clay-studio` — Cedar & Clay Studio, EUR, Porto (3 products / 3 sales records, EN+AR names).
   - `harbor-light-goods` — Harbor Light Goods, CAD, Halifax (3 products / 3 sales records, EN+AR names).
   - Sales periods are uniformly January 2024 monthly. A standalone Coffee benchmark scenario (YER) exists outside the repository for the simulator.
-- **User-created data:** persisted only in `localStorage` (`foresight.workspace-data`, `schemaVersion: 1`); must be `manual`-sourced and never attached to a demo business; re-validated on load; seed data is re-injected at runtime and never persisted.
-- **Repository operations available:** `getAll`, `getById`, `getByBusinessId` (products/sales), `businesses.getSummary` (counts, total units, period range). No query/pagination layer; datasets are expected to remain small (single-browser local data).
-- **Mutation operations available:** `create/update/removeBusiness`, `create/update/removeProduct`, `create/update/removeSalesRecord`, `importRecords` (atomic batch), `resetLocalData`.
+- **User-created data:** persisted only in `localStorage` (`foresight.workspace-data`, currently `schemaVersion: 2` with a `scenarios` collection); must be `manual`-sourced and never attached to a demo business; re-validated on load; seed data is re-injected at runtime and never persisted.
+- **Repository operations available:** `getAll`, `getById`, `getByBusinessId` (products/sales/scenarios), `businesses.getSummary` (counts, total units, period range). No query/pagination layer; datasets are expected to remain small (single-browser local data).
+- **Mutation operations available:** `create/update/removeBusiness`, `create/update/removeProduct`, `create/update/removeSalesRecord`, `createScenario`, `updateScenarioMetadata`, `removeScenario`, `importRecords` (atomic batch), `resetLocalData`.
 - **Sales baseline (A1):** `computeSalesBaseline` returns duration-weighted monthly demand with `confidence` `none`/`low`/`adequate`. The business Products-page simulator uses it through `BusinessPriceSimulator`; the dashboard still sums `unitsSold` per product. A manual monthly baseline entered in the business simulator is session-only and never persisted.
-- **Simulation results:** kept in component state only; no scenario or result snapshot is written to storage.
-- **Data limitations:** no export/import of the workspace itself (only CSV/XLSX entity import); corrupt store ⇒ locked until explicit reset (data loss); no migrations beyond strict schema-version equality (v1 only); multi-tab edits last-write-win; in-memory session may briefly diverge from storage after a failed write (banner shown).
+- **Simulation results:** the simulator keeps its last result in component state only. ScenarioRun store actions can persist immutable result snapshots, but no UI currently calls them.
+- **Data limitations:** no export/import of the workspace itself (only CSV/XLSX entity import); corrupt store ⇒ locked until explicit reset (data loss); a lazy v1 → v2 migration is implemented, but no v2 → v3 migration exists yet; multi-tab edits last-write-win; in-memory session may briefly diverge from storage after a failed write (banner shown).
 
 ---
 
@@ -179,8 +184,8 @@ The commit that introduced Phase 1 is **not labeled in history** (its artifacts 
 
 Confirmed by inspection (no speculative entries):
 
-1. **Simulator reachability (partially resolved).** Pricing simulation is available on `/dashboard` (always the default seed business) and on each business's Products page (business-scoped, including user-created businesses). It is not yet available from the per-business `scenarios` route, which remains a placeholder; scenarios cannot be saved, listed, or compared.
-2. **Engine layer bypass.** Production UI calls `src/features/simulation/domain/simulatePriceChange.js` directly; `runSimulationEngine` and the contract are exercised only by tests, so engine identity/versioning is not yet used in-app. Also a layering inversion: `src/engines/` imports from `src/features/` and the calculation module imports from `src/data/reference/`.
+1. **Simulator reachability (partially resolved).** Pricing simulation is available on `/dashboard` (always the default seed business) and on each business's Products page (business-scoped, including user-created businesses). It is not yet available from the per-business `scenarios` route, which remains a placeholder; scenarios cannot be saved, listed, or compared through the UI, although the ScenarioRun data layer exists.
+2. **Engine layer bypass.** Production UI calls `src/features/simulation/domain/simulatePriceChange.js` directly; `runSimulationEngine` is not on the production execution path. The engine contract is exercised by tests and by ScenarioRun result/identity validation, but engine identity/versioning is not recorded by live simulations. Also a layering inversion: `src/engines/` imports from `src/features/`, `src/domain/entities/scenarioRun.js` imports the engine, and the calculation module imports from `src/data/reference/`. The target pricing-module boundary and production engine-execution policy remain undecided.
 3. **Seed-only singletons exported.** `src/data/repositories/dataRepository.js` and `src/features/workspace/businessRegistry.js` expose static seed-only snapshots (used as default parameters/tests). Importing them in future UI code would silently hide user data — new code must use the workspace store.
 4. **Import provenance loss.** `importRecords` stamps `source: { kind: 'manual' }` on everything (`src/data/store/createWorkspaceStore.js`), despite `csv`/`excel` kinds being modeled.
 5. **Recovery is destructive.** Corrupt/incompatible storage locks all writes; the only recovery is `resetLocalData()` (deletes all user data). No export/backup exists.
@@ -191,7 +196,7 @@ Confirmed by inspection (no speculative entries):
 10. **Import history is session-only** (component state in `ImportsPage.jsx`, last 5 entries, lost on reload).
 11. **Dashboard still ignores the baseline.** `toDashboardProducts.js` sets `monthlySales` to the raw summed `unitsSold`, while the business Products-page simulator uses A1's duration-weighted baseline. The dashboard therefore does not surface coverage, confidence, overlaps, or manual baselines.
 12. **Not-found workspaces still expose global metadata.** `resolveWorkspace` returns `businesses` and `defaultBusiness` even when `isNotFound` is true; scoped products/sales are empty and `summary` is `null`, and `App.jsx` renders `BusinessNotFoundPage`, so the fallback is not displayed. Consumers of `useWorkspace()` can still read it — keep route-level guards.
-13. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB (main JS ≈ 558 kB, ≈ 162 kB gzip). No code-splitting has been applied.
+13. **Production bundle warning.** `npm run build` succeeds, but Vite warns that a chunk exceeds 500 kB; current sizes are maintained in the verified baseline above. No code-splitting has been applied.
 14. **Manual baseline display (non-blocking).** When a manual baseline overrides the automatic one, `BaselineSummary` still shows the automatic baseline's confidence, coverage, and warnings; the source and monthly units correctly reflect the manual value.
 15. **Imports feedback is not language-aware (pre-existing).** `ImportsPage.jsx` stores `describeStoreError(error, t)` in `result.message`, so an import error can remain in the previous language after switching. The Products/Businesses/Sales feedback paths are language-aware.
 
@@ -199,12 +204,12 @@ Confirmed by inspection (no speculative entries):
 
 ## F. Upcoming Development Roadmap
 
-> Roadmap items are **plans, not completed functionality** — except Phase 4B, the Phase 5A A1 domain layer, and the business Products-page simulation UI, which the repository shows are already implemented (§B).
+> Roadmap items are **plans, not completed functionality** — except Phase 4B, the Phase 5A A1 domain layer, the business Products-page simulation UI, and the ScenarioRun persistence foundation, which the repository shows are already implemented (§B/§D).
 
 ### Phase 4B — CSV & Excel Import — ✔ already implemented (see §B, Phase 4B)
 
 ### Phase 5A — Per-business pricing simulation — ◐ PARTIAL
-Objective: make simulation a real, per-business workspace feature on top of the existing `Scenario` entity and the A1 domain layer.
+Objective: make simulation a real, per-business workspace feature on top of the existing ScenarioRun foundation and the A1 domain layer.
 
 **A1 — Sales baseline & workbench selection — ✔ complete (UI-wired on the business Products page; see §B).**
 
@@ -218,9 +223,9 @@ Objective: make simulation a real, per-business workspace feature on top of the 
 - Scenario creation/listing/activation UI remains to be designed.
 
 **Later Phase 5A steps — ✖ not started.**
-- Route execution through `runSimulationEngine` so engine identity/version is recorded.
-- Scenario creation/configuration and persistence (requires a `WORKSPACE_DATA_SCHEMA_VERSION` bump with an explicit migration strategy — Project Context §J-9).
-- Saved immutable result snapshots (`ScenarioRun`) and scenario listing/status (`draft`/`saved`/`archived`)/comparison.
+- Route execution through `runSimulationEngine` so engine identity/version is recorded. The production engine-execution policy remains undecided.
+- Scenario creation/configuration UI and scenario listing/detail/compare. The ScenarioRun snapshot model, repository, store actions, and schema v2 persistence foundation already exist; no schema bump is needed for UI using those existing fields. Any new persisted fields would require a new schema version and migration.
+- Scenario rename/delete UI on top of the existing metadata actions.
 
 ### Phase 5B — *(planned — not started; scope not yet defined in the repository)*
 No Phase 5B work has started; it is outside the scope of this documentation update.
@@ -234,13 +239,27 @@ Explain simulation results, help configure scenarios, summarize assumptions and 
 ### Phase 8 — Production Readiness *(planned — not started)*
 Backend architecture (the repository contract is designed to be backend-swappable), authentication, cloud persistence with real migrations, security review, deployment, monitoring, reliability/backup story. No code exists.
 
+### Planned Team Workstreams — ✖ not started
+
+These are approved planning topics, not implemented architecture. They must not be described as current behavior.
+
+**A — Pricing domain extraction.**
+- Extract pure pricing calculation, model constants, and result-consistency validation into a neutral lower-layer module.
+- Preserve the existing formula, input/output contract, metric names, and ScenarioRun validation behavior.
+- The target module path and whether production execution should move to `runSimulationEngine` remain undecided.
+
+**B — New Product Pricing Advisor.**
+- Build a separate, pure advisor domain and product-facing UI; do not present advisor output as a demand forecast.
+- Use explicit cost, markup, margin, overhead allocation, competitor context, and positioning inputs.
+- Proposed first-iteration scope: session-only advisor inputs with no product-schema or persistence change. This recommendation is pending implementation approval.
+
 ---
 
 ## G. Immediate Next Step
 
-**Phase 5A — remaining: move simulation into the per-business `scenarios` route and add scenario persistence.**
+**Phase 5A — remaining: build the per-business scenario UI on the existing ScenarioRun foundation.**
 
-Rationale: Phases 1–4A **and 4B** are verified implemented, Phase 5A A1 is complete and now wired into the business Products page (§B), and language-aware management feedback is complete. The remaining gap is scenario management: `/business/:businessId/scenarios` is still a placeholder, and results are not saved, listed, or compared. The next authorized increment should decide whether the `scenarios` route reuses `BusinessPriceSimulator` directly or lists saved scenarios that open it; keep `simulatePriceChange.js` behavior and all existing tests unchanged. Any scenario persistence requires a schema-version bump with an explicit migration strategy. Do not start `ScenarioRun`/comparison, engine wiring, or Phase 5B without explicit authorization.
+Rationale: Phases 1–4A **and 4B** are verified implemented, Phase 5A A1 is complete and now wired into the business Products page (§B), and language-aware management feedback is complete. The remaining gap is the user-facing scenario workflow: `/business/:businessId/scenarios` is still a placeholder, and saved scenarios are not created, listed, opened, renamed/deleted, or compared in the UI. The next authorized increment should decide whether the `scenarios` route reuses `BusinessPriceSimulator` directly or lists saved scenarios that open it; keep `simulatePriceChange.js` behavior and all existing tests unchanged. The ScenarioRun persistence foundation already exists in schema v2, so no schema-version bump is required for a UI that uses the existing fields; any new persisted fields require an explicit migration. The target pricing-module boundary and production engine-execution policy remain undecided. Do not start Phase 5B without explicit authorization.
 
 ---
 
